@@ -30,6 +30,7 @@
     for (const id of G.IDS) {
       const p = S.people[id], e = $('#c-' + id), [s, bad] = state(p); e.setAttribute('aria-pressed', S.sel === id);
       const sp = e.querySelector('.nm span'); if (sp.textContent !== s) sp.textContent = s; sp.className = bad ? 'bad' : '';
+      const il = p.ills.map(k => G.ILLS[k].name).join('·'), sl = e.querySelector('.sl'), st0 = '스트레스' + (il ? ' · ' + il : ''); if (sl.textContent !== st0) { sl.textContent = st0; sl.title = il; }
       const st = e.querySelector('.st'); st.firstChild.style.width = p.stress + '%'; st.title = `스트레스 ${Math.round(p.stress)}`; st.setAttribute('aria-label', st.title);
       for (const d of e.querySelectorAll('.nd div')) { const v = G.need(p, d.dataset.k); d.className = v < 14 ? 'no' : v < 34 ? 'low' : ''; d.querySelector('i').style.width = v + '%'; d.title = Math.round(v); }
     }
@@ -41,9 +42,10 @@
     const S = G.S, id = S.sel, p = S.people[id], tabs = `<div class="tabs">${G.IDS.map(i => `<button data-a="sel" data-v="${i}" aria-pressed="${i === id}">${N(i)}</button>`).join('')}</div>`;
     if (S.phase === 'day') {
       let h = `<h2>${G.CAST[id].full} <span class="sm">${G.CAST[id].age}세 · ${id === 'dad' && S.title === '부장' ? '중견기업 부장' : G.CAST[id].job}</span></h2><p class="sm">${G.CAST[id].trait}${p.grade != null ? ` · 성적 ${Math.round(p.grade)}` : ''}</p>`;
+      if (p.ills.length) h += `<p class="ill">${p.ills.map(k => `<b>${G.ILLS[k].name}</b> ${G.ILLS[k].desc}`).join('<br>')}<br>일과에서 병원을 고르면 하나씩 낫는다.</p>`;
       if (p.away) h += `<h3>${esc(p.away.label)}</h3><p>${timeStr(p.away.to)}쯤 돌아온다. 돌아와야 말을 걸 수 있다.</p>`;
       else {
-        const acts = [['eat', '밥 먹기'], ['sleep', '자기'], ['sofa', '소파에서 쉬기'], ['toilet', '화장실에 숨기'], ['veranda', '베란다에 서 있기'], ['dishes', '집안일'], ['phone', '휴대폰']];
+        const acts = [['eat', '밥 먹기'], ['sleep', '자기'], ['sofa', '소파에서 쉬기'], ['toilet', '화장실에 숨기'], ['veranda', '베란다에 서 있기'], ['dishes', '집안일'], ['phone', '휴대폰'], ['shower', '오래 샤워하기'], ['stretch', '스트레칭'], ['late', '야식 (-3만)']];
         if (G.isKid(id)) acts.push(['study', '공부']); if (S.goods.massage) acts.push(['massage', '안마의자']);
         h += `<h3>시키기 <span class="sm">무료. 지도의 가구를 눌러도 된다</span></h3><div class="chips">${acts.map(([k, l]) => `<button data-a="cmd" data-v="${k}">${l}</button>`).join('')}</div>`;
       }
@@ -58,7 +60,7 @@
     if (S.phase === 'plan') {
       const set = G.PLANS[G.isWeekend() ? 'end' : 'week'][id];
       const sum = G.IDS.reduce((a, i) => a + (G.planOf(i).cash || 0), 0), home = G.IDS.filter(i => (G.planOf(i).end || 0) <= 19).length, trip = G.IDS.filter(i => S.plan[i] === 'trip').length;
-      return put('#panel', `<h2>${G.MONTHS[S.month]}의 하루 짜기</h2><p class="sm">하루가 한 달을 대표한다. ${G.isWeekend() ? '이번에는 주말이다.' : '퇴근과 하교 뒤 무엇을 할지 고른다.'}</p>${tabs}<div class="opts">${Object.entries(set).map(([k, o]) => `<button class="opt" data-a="plan" data-v="${k}" aria-pressed="${S.plan[id] === k}"><b>${o.label}</b><span>${o.note}</span></button>`).join('')}</div><p style="margin-top:10px">일과 수입·지출 <b>${won(sum)}</b> · 저녁 7시에 집에 있는 사람 <b>${home}명</b>${trip && trip < 4 ? `<br>나들이는 넷이 다 골라야 한다 (현재 ${trip}명)` : ''}</p><div class="row"><button data-a="shop">이사·쇼핑</button><button class="go" data-a="day">하루 시작</button></div><h3>체면</h3>${compare()}`);
+      return put('#panel', `<h2>${G.MONTHS[S.month]}의 하루 짜기</h2><p class="sm">하루가 한 달을 대표한다. ${G.isWeekend() ? '이번에는 주말이다.' : '퇴근과 하교 뒤 무엇을 할지 고른다.'}</p>${tabs}${p.ills.length ? `<p class="ill">앓는 중: <b>${p.ills.map(k => G.ILLS[k].name).join(', ')}</b></p>` : ''}<div class="opts">${Object.entries(set).map(([k, o]) => `<button class="opt" data-a="plan" data-v="${k}" aria-pressed="${S.plan[id] === k}"><b>${o.label}</b><span>${o.note}</span></button>`).join('')}</div><p style="margin-top:10px">일과 수입·지출 <b>${won(sum)}</b> · 저녁 7시에 집에 있는 사람 <b>${home}명</b>${trip && trip < 4 ? `<br>나들이는 넷이 다 골라야 한다 (현재 ${trip}명)` : ''}</p><div class="row"><button data-a="shop">이사·쇼핑</button><button class="go" data-a="day">하루 시작</button></div><h3>체면</h3>${compare()}`);
     }
     put('#panel', `<h2>${G.MONTHS[S.month]}</h2>${compare()}`);
   };
@@ -104,7 +106,8 @@
     else if (overlay === 'sound') h = soundHtml;
     else if (S.queue.length) {
       const q = S.queue[0]; if (breakSeen !== q) { breakSeen = q; }
-      h = dlg(q.kind, `${q.id ? `<p style="margin:0">${N(q.id)}의 스트레스가 한계에 닿았다.</p>` : ''}<h2>${esc(q.t)}</h2>${q.q ? `<p class="q">${esc(q.q)}</p>` : ''}<p>${J(q.b)}</p><div class="row"><button class="go" data-a="ok">${q.kind === 'break' ? '그래도 내일은 온다' : '계속'}</button></div>`);
+      if (q.kind === 'ext') { const e = G.EXTRA[q.key]; h = dlg('ext', `<p style="margin:0">뜻밖의 일</p><h2>${esc(e.t)}</h2><p>${esc(e.b)}</p><div class="opts">${e.c.map((c, i) => `<button class="opt" data-a="ext" data-v="${i}"><b>${esc(c.l)}</b></button>`).join('')}</div>`); }
+      else h = dlg(q.kind, `${q.id ? `<p style="margin:0">${N(q.id)}의 스트레스가 한계에 닿았다.</p>` : ''}<h2>${esc(q.t)}</h2>${q.q ? `<p class="q">${esc(q.q)}</p>` : ''}<p>${J(q.b)}</p>${q.ill ? `<div class="dx"><b>진단서: ${G.ILLS[q.ill].name}</b><br>${G.ILLS[q.ill].desc}<br><i>${G.ILLS[q.ill].say}</i></div>` : ''}<div class="row"><button class="go" data-a="ok">${q.kind === 'break' ? '그래도 내일은 온다' : '계속'}</button></div>`);
     }
     else if (S.phase === 'event') { const e = G.EVENTS[S.month]; h = dlg('', `<p style="margin:0">${G.MONTHS[S.month]}</p><h2>${e.t}</h2><p>${esc(e.b)}</p><div class="opts">${e.c.map((c, i) => `<button class="opt" data-a="ev" data-v="${i}"><b>${esc(c.l)}</b></button>`).join('')}</div>`); }
     else if (S.phase === 'holiday') h = holiday();
@@ -129,7 +132,7 @@
     cmd: v => { const e = G.command(G.S.sel, v); toast(e); }, talk: v => toast(G.startTalk(G.S.sel, target, v)), pick: () => toast(G.pickup(G.S.sel, target)),
     plan: v => { G.S.plan[G.S.sel] = v; }, shop: () => { shop = true; }, shopx: () => { shop = false; }, day: () => { auto(); G.startDay(); paused = false; },
     move: v => toast(G.move(+v)), car: v => toast(G.buyCar(+v)), buy: v => toast(G.buy(v)),
-    ok: () => G.S.queue.shift(), ev: v => G.chooseEvent(+v), next: () => { G.nextMonth(); auto(); },
+    ok: () => { if (G.S.queue[0] && G.S.queue[0].kind !== 'ext') G.S.queue.shift(); }, ext: v => G.chooseExt(+v), ev: v => G.chooseEvent(+v), next: () => { G.nextMonth(); auto(); },
     seat: v => { const H = G.S.hol; v = +v; if (H.sel == null) H.sel = v; else { const e = G.holSwap(H.sel, v); H.sel = null; if (e) { H.log.push(e); if (H.log.length > 7) H.log.shift(); } } },
     hbegin: () => G.holBegin(), card: v => { const e = G.holPlay(+v); if (e) G.S.hol.log.push(e); }, hend: () => G.holEnd(), hleave: () => G.holLeave()
   };

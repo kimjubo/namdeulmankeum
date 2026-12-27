@@ -27,6 +27,21 @@
       VOW[vow].forEach((q, i) => { const b = c.createBiquadFilter(), k = c.createGain(); b.type = 'bandpass'; b.frequency.value = q * w.s; b.Q.value = [6, 9, 11][i]; k.gain.value = [1.5, 1, .45][i]; og.connect(b); ng.connect(b); b.connect(k).connect(g); });
       g.connect(dest); o.start(t); o.stop(t + d + .02); n.start(t, Math.random()); n.stop(t + d + .02);
     };
+    /* 이어지는 발성. 성대 하나와 숨 하나를 끝까지 유지하고 높이·세기·모음만 곡선으로 움직인다.
+       음절마다 새 소리를 붙이면 기계음처럼 들리기 때문이다 */
+    const N = 24, wr = new Float32Array(N), wi = new Float32Array(N); for (let i = 1; i < N; i++) wi[i] = i ** -1.35; const glottis = c.createPeriodicWave(wr, wi);
+    const mix = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    const speak = (t, w, d, fn, dest) => { // fn(초) => [높이 배율, 성대 세기, 숨 세기, 모음1, 모음2, 섞기]
+      const n = Math.ceil(d * 90), cf = new Float32Array(n), cv = new Float32Array(n), cn = new Float32Array(n), ca = new Float32Array(n), F = [0, 1, 2].map(() => new Float32Array(n)); let j1 = 0, j2 = 0;
+      for (let i = 0; i < n; i++) { const x = i / (n - 1) * d, [p, v, b, v1, v2, k] = fn(x); j1 = j1 * .86 + R(-1, 1) * .14; j2 = j2 * .8 + R(-1, 1) * .2; cf[i] = w.f * p * (1 + j1 * .045); cv[i] = v * (1 + j2 * .35); cn[i] = b * (1 + j2 * .3) * 3.2; ca[i] = b * .11; for (let q = 0; q < 3; q++) F[q][i] = mix(VOW[v1][q], VOW[v2][q], k) * w.s; }
+      cv[0] = cn[0] = ca[0] = cv[n - 1] = cn[n - 1] = ca[n - 1] = 0;
+      const o = c.createOscillator(), og = c.createGain(), ns = c.createBufferSource(), ng = c.createGain(), ag = c.createGain(), hp = c.createBiquadFilter(); o.setPeriodicWave(glottis); ns.buffer = nb; ns.loop = true; og.gain.value = ng.gain.value = ag.gain.value = 0;
+      o.frequency.setValueCurveAtTime(cf, t, d); og.gain.setValueCurveAtTime(cv, t, d); ng.gain.setValueCurveAtTime(cn, t, d); ag.gain.setValueCurveAtTime(ca, t, d);
+      o.connect(og); ns.connect(ng);
+      [0, 1, 2, 3].forEach(i => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = 'bandpass'; if (i < 3) b.frequency.setValueCurveAtTime(F[i], t, d); else b.frequency.value = Math.min(3500 * w.s, c.sampleRate * .4); b.Q.value = [4.5, 7, 9, 10][i]; g.gain.value = [1, .62, .3, .16][i]; og.connect(b); ng.connect(b); b.connect(g).connect(dest); });
+      hp.type = 'bandpass'; hp.frequency.value = 2600 * w.s; hp.Q.value = .5; ns.connect(ag).connect(hp).connect(dest); // 입술과 이 사이로 새는 바람
+      o.start(t); o.stop(t + d + .02); ns.start(t, Math.random()); ns.stop(t + d + .02);
+    };
     const V = (id, pan) => [WHO[id] || WHO.dad, out(bus.voice, pan)];
 
     const S = {
@@ -36,16 +51,41 @@
         for (let i = 0; i < n; i++) { const k = i / n, f = w.f * (1.1 - k * .2 + R(-.07, .07)) * (ask && i > n - 3 ? 1.28 : 1) * (low ? .92 : 1), d = w.r * R(.9, 1.35) * (i === n - 1 ? 1.6 : 1); voice(u, w, { f, to: f * (ask && i === n - 1 ? 1.2 : .96), d, v: low ? .2 : .3, vow: any('aeiouv'.split('')), breath: .05, dest }); if (Math.random() < .45) hiss(u, .03, .05, 'highpass', 3000 * w.s, 1, 0, dest); u += d * .92 + (Math.random() < .12 ? .09 : 0); }
         return u - t;
       },
-      sigh(t, id = 'dad', pan, deep = 1) { const [w, dest] = V(id, pan); hiss(t, .42, 0, 'bandpass', 900 * w.s, 1.2, 1700 * w.s, dest, swell(t, .42, .07, .8)); voice(t + .5, w, { f: w.f * 1.12, to: w.f * .68, d: 1.05 * deep, v: .12, vow: 'v', breath: .3, a: .14, dest }); hiss(t + .5, 1.15 * deep, 0, 'bandpass', 1500 * w.s, .8, 480 * w.s, dest, swell(t + .5, 1.15 * deep, .17, .15)); },
-      laugh(t, id = 'son', pan, big = 1) { const [w, dest] = V(id, pan), n = Math.round(R(4, 6) * big); let u = t; for (let i = 0; i < n; i++) { const f = w.f * (1.62 - i * .1 + R(-.04, .04)); hiss(u, .06, .11, 'bandpass', 1500 * w.s, .8, 0, dest); voice(u + .035, w, { f, to: f * .84, d: .115, v: .34, vow: 'a', breath: .13, a: .2, dest }); u += .15 + i * .013; } hiss(u + .06, .3, 0, 'bandpass', 1300 * w.s, 1, 2100 * w.s, dest, swell(u + .06, .3, .06, .7)); },
-      giggle(t, id = 'dau', pan) { const [w, dest] = V(id, pan); for (let i = 0; i < 4; i++) { hiss(t + i * .12, .07, .08, 'bandpass', 2300 * w.s, 2, 0, dest); voice(t + i * .12 + .02, w, { f: w.f * (1.75 - i * .08), d: .07, v: .16, vow: 'i', breath: .12, dest }); } },
-      fakelaugh(t, id = 'dad', pan) { const [w, dest] = V(id, pan); [0, .3, .62, 1.12].forEach((o, i) => { hiss(t + o, .07, .09, 'bandpass', 1400 * w.s, 1, 0, dest); voice(t + o + .04, w, { f: w.f * 1.18, to: w.f * 1.05, d: i === 3 ? .42 : .17, v: .28 - i * .04, vow: 'a', breath: .12, dest }); }); },
+      sigh(t, id = 'dad', pan, deep = 1) { // 들이쉬고, 잠깐 멈추고, 힘이 빠지며 내쉰다
+        const [w, dest] = V(id, pan), nose = Math.random() < .45, inn = R(.42, .6), gap = R(.05, .12), ex = R(1, 1.35) * deep, k0 = nose ? 0 : R(.1, .2), p0 = R(1.02, 1.14);
+        speak(t, w, inn + gap + ex, x => {
+          if (x < inn) { const u = x / inn; return [1, 0, .065 * Math.sin(Math.PI * u ** 1.5) * (nose ? .7 : 1), 'u', 'v', u * .6]; }
+          const u = (x - inn - gap) / ex; if (u < 0) return [p0, 0, 0, 'v', 'v', 0];
+          return [p0 * (1 - .3 * sm(0, .7, u)), k0 * sm(0, .06, u) * (1 - sm(.12, .5, u)), .25 * sm(0, .07, u) * Math.exp(-2.7 * u) * (1 - sm(.85, 1, u)), nose ? 'u' : 'a', nose ? 'u' : 'v', sm(.1, .7, u)];
+        }, dest);
+      },
+      laugh(t, id = 'son', pan, big = 1) { // 첫 음절이 길고, 뒤로 갈수록 낮고 작고 느려진다
+        const [w, dest] = V(id, pan), n = Math.max(3, Math.round(R(4, 6.4) * big)), at = [], top = R(1.4, 1.62), soft = Math.random() < .35; let d = 0;
+        for (let i = 0; i < n; i++) { const len = (i ? .185 + i * .009 : .24) * R(.92, 1.09); at.push([d, len, (1 - i / (n + 1.5)) ** .8 * R(.85, 1.1), top * (i === 1 ? 1.07 : 1) * (1 - i * .055) * R(.97, 1.03)]); d += len; }
+        const tail = .42;
+        speak(t, w, d + tail, x => {
+          if (x >= d) { const u = (x - d) / tail; return [1, 0, u < .2 ? 0 : .055 * Math.sin(Math.PI * (u - .2) / .8), 'v', 'a', u]; }
+          const [s0, len, amp, p] = at.find((q, i) => i === n - 1 || x < at[i + 1][0]), u = (x - s0) / len, on = sm(.24, .42, u) * (1 - sm(.62, .98, u));
+          return [p * (.93 + .1 * Math.sin(Math.PI * Math.min(1, u * 1.15))), (soft ? .24 : .42) * amp * on, amp * (.045 + .13 * (1 - sm(.18, .46, u)) * sm(0, .1, u) + .07 * sm(.68, .9, u)), soft ? 'v' : 'a', 'v', u * .5 + .15];
+        }, dest);
+      },
+      giggle(t, id = 'dau', pan) { // 입을 거의 다문 채 새어 나오는 웃음
+        const [w, dest] = V(id, pan), n = Math.round(R(3, 5)), len = R(.135, .16), top = R(1.4, 1.6);
+        speak(t, w, n * len + .3, x => { const i = Math.floor(x / len); if (i >= n) { const u = (x - n * len) / .3; return [1, 0, .07 * Math.sin(Math.PI * u), 'i', 'v', .5]; } const u = x / len - i, a = 1 - i / (n + 1); return [top * (1 - i * .04) * (.96 + .07 * Math.sin(Math.PI * u)), .17 * a * sm(.3, .5, u) * (1 - sm(.66, .97, u)), a * (.03 + .12 * (1 - sm(.2, .5, u))), 'i', 'v', .45]; }, dest);
+      },
+      fakelaugh(t, id = 'dad', pan) { // 높이 변화도 숨도 없는 예의상의 웃음
+        const [w, dest] = V(id, pan), at = [0, .29, .58, 1.02], ln = [.2, .2, .2, .42];
+        speak(t, w, 1.5, x => { let i = 3; while (i && x < at[i]) i--; const u = (x - at[i]) / ln[i]; if (u > 1) return [1.12, 0, 0, 'a', 'v', .3]; return [1.14 - i * .015, (.34 - i * .05) * sm(.2, .36, u) * (1 - sm(.6, 1, u)), .11 * (1 - sm(.12, .4, u)) * sm(0, .1, u) + .015, 'a', 'v', .3]; }, dest);
+      },
       cough(t, id = 'dad', pan) { const [w, dest] = V(id, pan); [0, .27].forEach((o, i) => { hiss(t + o, .13, .42 - i * .1, 'bandpass', 950 * w.s, .8, 500, dest); voice(t + o, w, { f: w.f * 1.3, to: w.f * .8, d: .15, v: .34, vow: 'v', breath: .3, a: .06, dest }); }); voice(t + .62, w, { f: w.f, to: w.f * .9, d: .3, v: .2, vow: 'u', dest }); },
       yawn(t, id = 'dad', pan) { const [w, dest] = V(id, pan); hiss(t, .6, 0, 'bandpass', 600 * w.s, 1, 1500 * w.s, dest, swell(t, .6, .09, .8)); voice(t + .6, w, { f: w.f * 1.55, to: w.f * .72, d: 1.25, v: .2, vow: 'a', breath: .22, a: .2, dest }); },
       snore(t, id = 'dad', pan) { const [w, dest] = V(id, pan); for (let i = 0; i < 17; i++) hiss(t + i * .043, .05, .16 + .16 * Math.sin(i / 17 * 3.1), 'bandpass', 260 * w.s, 2.5, 0, dest); hiss(t + 1.15, .9, 0, 'bandpass', 1100, 1, 500, dest, swell(t + 1.15, .9, .05, .3)); },
       hum(t, id = 'mom', pan) { const [w, dest] = V(id, pan); [0, 4, 7, 4, 5, 2].forEach((n, i) => voice(t + i * .27, w, { f: w.f * 2 ** (n / 12), d: i === 5 ? .55 : .27, v: .15, vow: 'u', breath: .02, vib: .012, dest })); },
       sob(t, id = 'dau', pan) { const [w, dest] = V(id, pan); [0, .22, .4].forEach(o => hiss(t + o, .13, .1, 'bandpass', 1700 * w.s, 1.4, 2500 * w.s, dest)); voice(t + .62, w, { f: w.f * 1.35, to: w.f * .95, d: .8, v: .15, vow: 'u', breath: .16, vib: .035, dest }); },
-      relief(t, id = 'mom', pan) { const [w, dest] = V(id, pan); voice(t, w, { f: w.f * 1.3, to: w.f * .8, d: .85, v: .24, vow: 'a', breath: .18, a: .15, dest }); },
+      relief(t, id = 'mom', pan) { // "어으" 하고 몸이 풀리는 소리
+        const [w, dest] = V(id, pan), d = R(.75, 1), p = R(1.12, 1.25);
+        speak(t, w, d, x => { const u = x / d; return [p * (1.03 - .32 * sm(.15, .95, u)), .27 * sm(0, .16, u) * (1 - sm(.35, .95, u)), .06 * sm(0, .1, u) + .09 * sm(.3, .6, u) * (1 - sm(.75, 1, u)), 'v', 'u', sm(.3, 1, u)]; }, dest);
+      },
       grumble(t, id = 'dau', pan) { const [w, dest] = V(id, pan); [0, .15, .28, .46].forEach(o => voice(t + o, w, { f: w.f * R(.78, .92), d: .15, v: .18, vow: any(['u', 'v', 'o']), dest })); },
       tsk(t, id = 'uncle', pan) { const d = V(id, pan)[1]; [0, .21, .42].forEach(o => { hiss(t + o, .035, .5, 'bandpass', 3400, 3, 1500, d); tone(t + o, 1900, .025, .12, 'sine', 900, d); }); },
       gasp(t, id = 'mom', pan) { const [w, dest] = V(id, pan); hiss(t, .34, 0, 'bandpass', 900 * w.s, 1.2, 2700 * w.s, dest, swell(t, .34, .3, .75)); },
@@ -83,6 +123,7 @@
       calc(t) { for (let i = 0; i < 7; i++) hiss(t + i * .085, .025, .2, 'bandpass', R(1700, 2300), 4); hiss(t + .68, .42, 0, 'bandpass', 3200, 2, 0, bus.sfx, swell(t + .68, .42, .13, .1)); },
       coins(t) { for (let i = 0; i < 6; i++) ring(t + i * .06 + R(0, .02), R(2300, 3700), .24, .04); },
       loss(t) { [392, 349, 294, 220].forEach((f, i) => tone(t + i * .15, f, .26, .1, 'triangle')); },
+      phone(t) { [0, .5].forEach(o => { for (let i = 0; i < 8; i++) tone(t + o + i * .045, i % 2 ? 1175 : 988, .045, .08, 'triangle'); }); },
       stamp(t) { tone(t, 150, .12, .6, 'sine', 60); hiss(t, .06, .28, 'lowpass', 1500); },
       elevator(t) { tone(t, 932, .75, .12, 'sine'); tone(t + .33, 740, 1, .12, 'sine'); hiss(t + .95, .7, 0, 'lowpass', 520, 1, 0, bus.sfx, swell(t + .95, .7, .22, .5)); },
       engine(t) { tone(t, 48, 1.4, .28, 'sawtooth', 92); hiss(t, .32, .1, 'lowpass', 500); [0, .16].forEach(o => tone(t + 1.5 + o, 1750, .07, .06, 'square')); },
@@ -109,7 +150,7 @@
   /* ---------- 실시간 재생 ---------- */
   const A = G.audio = { vol: { music: 55, sfx: 75, voice: 75 }, muted: false, n: {} };
   try { const s = JSON.parse(localStorage.getItem('namdeul-sound')); if (s && s.vol) { for (const k in A.vol) if (s.vol[k] >= 0 && s.vol[k] <= 100) A.vol[k] = +s.vol[k]; A.muted = !!s.muted; } } catch (e) { /* 기본값 */ }
-  let c, bus, S, loops, master, prev = null, last = {}, mode = '', beat = 0, nextBeat = 0, phrase = [], voiceBusy = 0, emoteAt = 0;
+  let c, bus, S, loops, master, prev = null, last = {}, mode = '', beat = 0, nextBeat = 0, phrase = [], voiceBusy = 0, emoteAt = 0, sighAt = 0;
   const lv = k => (A.vol[k] / 100) ** 1.6;
   const apply = () => { if (!c) return; const t = c.currentTime; master.gain.setTargetAtTime(A.muted ? 0 : .9, t, .04); bus.music.gain.setTargetAtTime(lv('music') * 1.25, t, .1); bus.amb.gain.setTargetAtTime(lv('music') * 1.1, t, .1); bus.sfx.gain.setTargetAtTime(lv('sfx') * 1.7, t, .05); bus.voice.gain.setTargetAtTime(lv('voice') * 2.2, t, .05); };
   A.save = () => { apply(); try { localStorage.setItem('namdeul-sound', JSON.stringify({ vol: A.vol, muted: A.muted })); } catch (e) { /* 저장 없이 진행 */ } };
@@ -132,6 +173,7 @@
   const play = A.play = (k, opt = {}) => {
     if (!c || A.muted || c.state !== 'running') return; const t = c.currentTime + (opt.at || 0) + .01, key = k + (opt.id || '');
     if (t - (last[key] || -9) < (opt.gap == null ? .08 : opt.gap)) return; last[key] = t; A.n[k] = (A.n[k] || 0) + 1;
+    if (k === 'sigh') { if (t < sighAt) { last[key] = 0; A.n[k]--; A.skip = (A.skip || 0) + 1; return; } sighAt = t + R(24, 38); }
     const f = S[k]; if (k === 'babble') return f(t, opt.id, opt.txt, opt.pan); if (opt.id) return f(t, opt.id, opt.pan, opt.x); return f(t, opt.pan, opt.x, opt.y);
   };
   const seq = (...a) => a.forEach(([k, at, o]) => play(k, Object.assign({ at, gap: 0 }, o)));
@@ -164,8 +206,8 @@
   };
 
   /* ---------- 대사에 붙는 감정 소리 ---------- */
-  const BEFORE = { '회사야 뭐, 똑같지.': 'sigh', '아빠 때는 말이야.': 'cough', '공부는… 할 만하냐.': 'cough', '언제 여행이나 한번 가자.': 'cough', '노크 좀.': 'knock', '괜찮아, 신경 쓰지 마.': 'sigh', '나 괜찮아. 신경 쓰지 마.': 'gasp', '내가 누구 때문에 사는데.': 'sigh', '…밥 먹자.': 'cough' };
-  const AFTER = { '…네.': 'sigh', '그럼 걔 데려다 키워.': 'grumble', '감사합니다!': 'laugh', '어이구, 시원하다.': 'laugh', '면은 꼬들하게.': 'giggle', '…밥은 먹었니.': 'sigh', '내가 쓴 게 뭐 있다고.': 'grumble', '…당신도.': 'relief', '알아서 할게.': 'sigh', '내 충전기 가져갔지.': 'grumble', '나 친구 많아.': 'sigh', '누나 대학 가면 이 방 내 거야?': 'giggle', '엄마는 생선 머리가 좋아.': 'hum', '그때 그 말, 미안했다.': 'sob', '아까 그거, 말 안 할게.': 'giggle', '그래, 우리 애가 속이 깊어.': 'sigh', '에어컨은 26도가 적당해.': 'cough' };
+  const BEFORE = { '회사야 뭐, 똑같지.': 'sigh', '아빠 때는 말이야.': 'cough', '공부는… 할 만하냐.': 'cough', '언제 여행이나 한번 가자.': 'cough', '노크 좀.': 'knock', '나 괜찮아. 신경 쓰지 마.': 'gasp', '내가 누구 때문에 사는데.': 'sigh', '…밥 먹자.': 'cough' };
+  const AFTER = { '…네.': 'sigh', '그럼 걔 데려다 키워.': 'grumble', '감사합니다!': 'laugh', '어이구, 시원하다.': 'laugh', '면은 꼬들하게.': 'giggle', '…밥은 먹었니.': 'sigh', '내가 쓴 게 뭐 있다고.': 'grumble', '…당신도.': 'relief', '알아서 할게.': 'grumble', '내 충전기 가져갔지.': 'grumble', '누나 대학 가면 이 방 내 거야?': 'giggle', '엄마는 생선 머리가 좋아.': 'hum', '그때 그 말, 미안했다.': 'sob', '아까 그거, 말 안 할게.': 'giggle', '하하하! 진짜로?': 'laugh', '하하, 이 바지 뭐야.': 'laugh', '…진짜?': 'giggle', '…기타 치는 사람.': 'giggle', '진 사람이 설거지.': 'laugh', '누가 할 소리!': 'giggle', '내가 뭘 맨날.': 'tsk', '내 월급은 안 올랐어.': 'grumble', '에어컨은 26도가 적당해.': 'cough' };
   const speak = (id, txt, at, pn) => {
     if (!c || c.currentTime + at < voiceBusy - 1.4) return; let t = at; const b = BEFORE[txt], a = AFTER[txt];
     if (G.ADVICE.includes(txt)) { play('cough', { id, at: t, pan: pn }); t += .95; } else if (b) { play(b, b === 'knock' ? { at: t, pan: pn } : { id, at: t, pan: pn, gap: 0 }); t += b === 'sigh' ? 1.35 : b === 'cough' ? .95 : .55; }
@@ -192,14 +234,17 @@
     if (m !== mode) { mode = m; beat = 0; phrase = []; nextBeat = Math.max(nextBeat, t + .25); }
     A.mode = m;
     const set = (k, v) => loops[k].setTargetAtTime(v, t, .35), home = G.IDS.map(i => X.people[i]).filter(p => !p.away), on = k => home.find(p => p.act && p.act.k === k && p.act.on && !p.path.length), d = started ? (quiet ? .35 : 1) : .4;
-    set('city', .16 * d); set('wind', winter ? .3 * d : .02); set('cicada', summer && !night && X.phase === 'day' ? .16 * d : 0); set('fridge', night && live ? .4 : .1); set('water', live && on('dishes') ? .2 : 0);
+    set('city', .16 * d); set('wind', winter ? .3 * d : .02); set('cicada', summer && !night && X.phase === 'day' ? .16 * d : 0); set('fridge', night && live ? .4 : .1); set('water', live && on('shower') ? .34 : live && on('dishes') ? .2 : 0);
     if (live && night && !winter && Math.random() < .012) S.cricket(t, R(4000, 4700), quiet ? .005 : .013);
     if (live && !night && h < 10 && Math.random() < (winter ? .001 : .009)) S.bird(t);
 
     const first = !prev; prev = prev || { p: {}, b: {} };
     // 사건 창, 정산, 추석
     if (q0 !== prev.q && q0 && !first) {
-      if (q0.kind === 'break') { const k = X.people[q0.id].mood; play('sting'); if (k && BREAK[k.key]) BREAK[k.key](q0.id); }
+      if (q0.kind === 'ext') seq(...{ gang: [['engine', 0], ['engine', .5], ['laugh', 1.5, { id: 'cousin' }], ['ping', 2.6]], phish: [['ping', 0], ['ping', .45], ['gasp', 1, { id: 'mom' }]], layoff: [['ping', 0], ['page', .5], ['stamp', 1]] }[q0.key]);
+      else if (q0.late) seq(['phone', 0], ['gasp', 1.4, { id: 'mom' }]);
+      else if (q0.ext) (q0.ext === 'gang' ? [() => play('slam'), () => seq(['slurp', 0], ['chew', .7], ['relief', 1.2, { id: 'son' }]), () => seq(['open', 0], ['shut', .4])] : q0.ext === 'phish' ? [() => seq(['calc', 0], ['loss', 1]), () => seq(['knock', 0], ['giggle', .8, { id: 'dau' }]), () => seq(['cough', 0, { id: 'dad' }], ['laugh', 1.1, { id: 'mom' }], ['giggle', 1.5, { id: 'son' }])] : [() => play('stamp'), () => seq(['splash', 0], ['coins', .8]), () => seq(['shut', 0], ['cough', .7, { id: 'dad' }])])[q0.pick]();
+      else if (q0.kind === 'break') { const k = X.people[q0.id].mood; play('sting'); if (k && BREAK[k.key]) BREAK[k.key](q0.id); }
       else if (q0.kind === 'wake') { play('wake'); play('relief', { id: q0.id, at: .7 }); }
       else if (q0.kind === 'up') seq(['elevator', 0], ['fakelaugh', 1.3, { id: 'dad' }], ['sigh', 3, { id: 'mom' }]); else if (q0.kind === 'down') seq(['elevator', 0], ['relief', 1.3, { id: 'dad' }]);
       else if (EVENT[q0.t]) EVENT[q0.t]();
@@ -212,7 +257,7 @@
         if (H.used.length > v.used) { const it = H.intent; CARD[H.used[H.used.length - 1]](it ? it.target : 'dad'); }
         if (H.turn !== v.turn || (H.step === 'done' && v.step !== 'done')) {
           if (H.bust) seq(['crash', 0], ['gasp', .2, { id: 'granny' }], ['sob', 1.1, { id: 'aunt' }]);
-          else { const hurt = G.IDS.filter(i => H.taken[i] - v.taken[i] > 7); if (hurt.length) seq(['hit', 0], ['sigh', .35, { id: hurt[0] }]); else play('chew'); if (H.quiet && H.step === 'done') play('soft', { at: 1 }); }
+          else { const hurt = G.IDS.filter(i => H.taken[i] - v.taken[i] > 7); if (hurt.length) seq(['hit', 0], ['grumble', .35, { id: hurt[0] }]); else play('chew'); if (H.quiet && H.step === 'done') play('soft', { at: 1 }); }
         }
         if (H.seat.join() !== v.seat && H.step === 'seat') seq(['step', 0], ['sofa', .15]);
         if (H.step === 'fight' && H.intent && (H.turn !== v.turn || v.step === 'seat')) { play('babble', { id: H.intent.foe, txt: H.intent.line, at: 1, gap: 0 }); if (Math.random() < .6) play(H.intent.foe === 'cousin' ? 'laugh' : 'tsk', { id: H.intent.foe, at: 2.6, gap: 0 }); }
@@ -225,21 +270,24 @@
       const p = X.people[id], w = prev.p[id], a = p.act, k = a && a.on && !p.path.length ? a.k : '', pn = pan(p), tile = p.x >= 11 && p.y >= 7;
       if (w && live) {
         if (p.away && !w.away) seq(['open', 0, { pan: 0 }], ['shut', .45, { pan: 0 }]);
-        if (!p.away && w.away) { seq(['lock', 0], ['open', .75], ['shut', 1.15]); play(p.stress > 55 ? 'sigh' : id === 'son' ? 'laugh' : 'hum', { id, at: 1.7, pan: pn }); }
+        if (!p.away && w.away) { seq(['lock', 0], ['open', .75], ['shut', 1.15]); play(p.stress > 78 ? 'sigh' : p.stress > 50 ? 'relief' : id === 'son' ? 'laugh' : 'hum', { id, at: 1.7, pan: pn }); }
         if (!p.away && p.path.length && t > (w.step || 0)) { play('step', { pan: pn, x: tile, y: id === 'son' ? .6 : id === 'dad' ? 1.2 : .85, gap: .05 }); w.step = t + Math.max(.15, .3 / Math.sqrt(speed)); }
         if (k !== w.k) {
           if (w.k === 'toilet') play('flush', { pan: pn }); if (w.k === 'veranda') play('slide', { pan: pn });
           if (k === 'sofa') { play('sofa', { pan: pn }); if (p.stress > 40) play('relief', { id, at: .2, pan: pn }); }
           if (k === 'sleep') { play('blanket', { pan: pn }); play('yawn', { id, at: .3, pan: pn }); }
-          if (k === 'veranda') { play('slide', { pan: pn }); play('sigh', { id, at: .9, pan: pn, x: 1.4 }); }
+          if (k === 'veranda') { play('slide', { pan: pn }); play(p.stress > 60 ? 'sigh' : 'relief', { id, at: .9, pan: pn, x: 1.3 }); }
           if (k === 'toilet') { play('shut', { pan: pn }); play('relief', { id, at: .5, pan: pn }); }
-          if (k === 'study') { play('page', { pan: pn }); play('sigh', { id, at: .4, pan: pn }); }
+          if (k === 'study') { play('page', { pan: pn }); }
+          if (k === 'shower') { play('shut', { pan: pn }); play('relief', { id, at: .9, pan: pn }); play('hum', { id, at: 2.4, pan: pn }); }
+          if (k === 'stretch') { play('blanket', { pan: pn }); play('relief', { id, at: .6, pan: pn }); }
+          if (k === 'late') seq(['ping', 0], ['open', .5], ['envelope', 1], ['slurp', 1.7, { pan: pn }], ['relief', 2.4, { id, pan: pn }]);
           if (k === 'fridge') play('fridge', { pan: pn }); if (k === 'eat') play('dish', { pan: pn }); if (k === 'phone' && id === 'dau') play('shut', { pan: pn });
-          if (k === 'dishes' && id !== 'son') play(p.stress > 50 ? 'sigh' : 'hum', { id, at: .3, pan: pn });
+          if (k === 'dishes' && id !== 'son') play(p.stress > 60 ? 'grumble' : 'hum', { id, at: .3, pan: pn });
           if (k === 'dinner') play('relief', { id, at: R(0, .8), pan: pn });
         }
         const z = Math.random() * 60; // 초당 약 한 번 구르는 주사위
-        if (k === 'eat' || k === 'dinner') { if (z < 1.1) play(any(['clink', 'clink', 'chew', 'slurp']), { pan: pn, gap: .3 }); if (k === 'dinner' && z > 59.86) play(any(['laugh', 'giggle', 'laugh']), { id, pan: pn, gap: 2.5 }); }
+        if (k === 'eat' || k === 'dinner' || k === 'late') { if (z < 1.1) play(any(['clink', 'clink', 'chew', 'slurp']), { pan: pn, gap: .3 }); if (k === 'dinner' && z > 59.86) play(any(['laugh', 'giggle', 'laugh']), { id, pan: pn, gap: 2.5 }); }
         else if (k === 'dishes') { if (z < 1.8) play('dish', { pan: pn, gap: .25 }); }
         else if (k === 'study') { if (z < .9) play('pencil', { pan: pn, gap: .6 }); if (z > 59.93) play('page', { pan: pn }); }
         else if (k === 'phone') { if (z < .7) play('tap', { pan: pn, gap: .5 }); if (z > 59.94) play('ping', { pan: pn, gap: 3 }); if (id !== 'dad' && z > 30 && z < 30.05) play('giggle', { id, pan: pn, gap: 4 }); }
@@ -254,8 +302,8 @@
     }
     // 가만히 있을 때 새어 나오는 소리
     if (live && !quiet && t > emoteAt && t > voiceBusy) {
-      emoteAt = t + R(3.5, 7); const l = home.filter(p => p.act && p.act.k !== 'sleep');
-      if (l.length) { const p = any(l), id = p.id, k = p.stress > 82 ? any(['sigh', 'grumble', id === 'dau' ? 'sob' : 'sigh']) : p.stress > 55 ? any(['sigh', id === 'dad' ? 'cough' : 'grumble']) : id === 'dad' ? any(['cough', 'hum', 'yawn']) : p.need.bond > 55 ? any(['hum', 'giggle', 'laugh']) : any(['hum', 'yawn']); play(k, { id, pan: pan(p) }); }
+      emoteAt = t + R(7, 13); const l = home.filter(p => p.act && p.act.k !== 'sleep');
+      if (l.length) { const p = any(l), id = p.id, k = p.stress > 82 ? any(['sigh', 'grumble', id === 'dau' ? 'sob' : 'tsk']) : p.stress > 55 ? any(['yawn', 'hum', id === 'dad' ? 'cough' : 'grumble']) : id === 'dad' ? any(['cough', 'hum', 'yawn']) : p.need.bond > 55 ? any(['hum', 'giggle', 'laugh']) : any(['hum', 'yawn']); play(k, { id, pan: pan(p) }); }
     }
     const sel = X.people[X.sel]; if (live && sel.stress > 85 && !sel.away) play('heart', { gap: Math.max(.62, 1.15 - (sel.stress - 85) * .03) });
     if (X.annN !== prev.ann && !first && !quiet && !(q0 && q0.kind === 'break')) play('chime', { gap: 1.5 });

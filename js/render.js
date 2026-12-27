@@ -29,6 +29,7 @@
     sink: f => { box(f.x + .15, f.y, .82, 1, 21, '#e9e2d1'); box(f.x + .35, f.y + .25, .45, .5, 1, '#9fb0b3', 21); const S = G.S, n = Math.min(5, Math.round(S.dishes * 2)); for (let i = 0; i < n; i++) { const q = P(f.x + .5, f.y + .5, 24 + i * 3); c.fillStyle = i % 2 ? '#fff' : '#e8d9c0'; c.beginPath(); c.ellipse(q[0], q[1], 9 - i * .6, 4.5, 0, 0, 7); c.fill(); c.strokeStyle = '#b9ab94'; c.stroke(); } },
     stove: f => { box(f.x + .15, f.y, .82, 1, 21, '#e9e2d1'); box(f.x + .3, f.y + .2, .5, .6, 1.5, '#2e3435', 21); box(f.x + .4, f.y + .35, .35, .3, 9, '#c9a227', 22); },
     toilet: f => { box(f.x + .55, f.y + .25, .3, .5, 22, '#f7f9f8'); box(f.x + .2, f.y + .28, .4, .44, 11, '#ffffff'); },
+    tub: f => { box(f.x + .06, f.y + .08, .9, .84, 15, '#ffffff'); box(f.x + .17, f.y + .2, .68, .6, 1, '#a9d5e2', 13); },
     basin: f => { box(f.x + .4, f.y + .15, .5, .6, 20, '#f4f7f7'); },
     washer: f => { box(f.x + .1, f.y + .1, .8, .8, 30, '#eef0ee'); const q = P(f.x + .5, f.y + .9, 15); c.fillStyle = '#6b8f9c'; c.beginPath(); c.ellipse(q[0], q[1], 7, 8, 0, 0, 7); c.fill(); },
     plant: f => { box(f.x + .3, f.y + .3, .4, .4, 11, '#b8623f'); const q = P(f.x + .5, f.y + .5, 22); c.fillStyle = '#3f7d4f'; for (const [a, b, r] of [[-7, 2, 8], [6, 1, 8], [0, -7, 9]]) { c.beginPath(); c.arc(q[0] + a, q[1] + b, r, 0, 7); c.fill(); } },
@@ -48,8 +49,8 @@
       c.fillStyle = 'rgba(30,45,60,.75)'; c.font = '700 11px sans-serif'; const z = Math.sin(t * 2 + pos[0]) * 3; c.fillText('Z', q[0] + 10, q[1] - 12 + z); c.font = '700 8px sans-serif'; c.fillText('z', q[0] + 18, q[1] - 20 + z);
       hits.push({ id, x: q[0], y: q[1], r: 18, d: 1 }); return;
     }
-    const seated = a.on && ['sofa', 'massage', 'toilet', 'eat', 'dinner', 'study', 'phone'].includes(a.k) && !p.path.length;
-    const zz = a.on && !p.path.length ? ({ sofa: 12, massage: 16, toilet: 11, phone: 17 }[a.k] || 0) : 0;
+    const seated = a.on && ['sofa', 'massage', 'toilet', 'eat', 'late', 'shower', 'dinner', 'study', 'phone'].includes(a.k) && !p.path.length;
+    const zz = a.on && !p.path.length ? ({ sofa: 12, massage: 16, toilet: 11, shower: 5, phone: 17 }[a.k] || 0) : 0;
     const q = P(p.x + .5, p.y + .5, zz), moving = p.path.length > 0, w = moving ? Math.sin(t * 13) : 0, bob = moving ? Math.abs(w) * 2 : Math.sin(t * 2 + h * 9) * .6;
     const x = q[0], y = q[1];
     if (S.sel === id) { c.strokeStyle = '#f7d34a'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y + zz * 0, 17, 8.5, 0, 0, 7); c.stroke(); }
@@ -61,10 +62,13 @@
     c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x - 6, by - bh + 3, 3, bh - 5);
     c.strokeStyle = shade(K.color, .82); c.lineWidth = 4.2;
     const wash = a.k === 'dishes' && a.on && !moving ? Math.sin(t * 10) * 3 : 0;
-    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * 8, by - bh + 5); if (a.on && !moving && ['dishes', 'phone', 'study', 'eat', 'dinner'].includes(a.k)) c.lineTo(x + 7 + s * 2 + wash, by - bh * .35); else c.lineTo(x + s * 9.5 - w * 4 * s, by - 2); c.stroke(); }
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * 8, by - bh + 5); if (a.on && !moving && ['dishes', 'phone', 'study', 'eat', 'late', 'dinner'].includes(a.k)) c.lineTo(x + 7 + s * 2 + wash, by - bh * .35); else if (a.k === 'stretch' && a.on && !moving) c.lineTo(x + s * (8 + Math.sin(t * 2) * 5), by - bh - 13); else c.lineTo(x + s * 9.5 - w * 4 * s, by - 2); c.stroke(); }
     if (a.k === 'phone' && a.on) { c.fillStyle = '#bfe8ff'; c.fillRect(x + 5, by - bh * .35 - 7, 5, 8); }
     if (id === 'dad' ) { c.fillStyle = '#e9e4d6'; c.fillRect(x - 1.5, by - bh + 2, 3, 9); }
     head(x, by - bh - 8, K, h, a.k === 'massage' && a.on, p.dir || 1);
+    if (G.has(p, 'hair')) { c.fillStyle = '#f2cba6'; c.beginPath(); c.ellipse(x + 3, by - bh - 15.5, 3.4, 2.2, .3, 0, 7); c.fill(); }
+    if (a.k === 'shower' && a.on) { for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(140,200,225,.8)'; c.fillRect(x - 12 + i * 3, by - bh - 26 + (t * 90 + i * 17) % 46, 1.5, 6); } c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x - 12 + i * 8, by - 4 - Math.sin(t + i) * 3, 7, 0, 7); c.fill(); } }
+    if (a.k === 'late' && a.on) { c.fillStyle = '#c8372d'; c.fillRect(x + 9, by - bh * .5, 11, 9); c.fillStyle = '#d99a3e'; c.fillRect(x + 10, by - bh * .5 - 4, 9, 5); }
     const top = by - bh - 24;
     if (p.stress > 62) { c.strokeStyle = `rgba(150,28,24,${(p.stress - 50) / 55})`; c.lineWidth = 1.8; c.beginPath(); for (let i = 0; i < 26; i++) { const r = 3 + (i % 7) * .9, an = i * 1.9 + Math.floor(t * 6); c.lineTo(x + Math.cos(an) * r * 1.6, top - 3 + Math.sin(an * 1.3) * r); } c.stroke(); }
     if (p.mood) { c.font = '700 10px "Malgun Gothic",sans-serif'; const n = (G.BREAKS[p.mood.key] || G.WAKES[p.mood.key]).name, tw = c.measureText(n).width + 10; c.fillStyle = p.mood.wake ? '#f7d34a' : '#a3261e'; c.beginPath(); c.roundRect(x - tw / 2, top - 23, tw, 15, 3); c.fill(); c.fillStyle = p.mood.wake ? '#2b2410' : '#fff'; c.textAlign = 'center'; c.fillText(n, x, top - 12); c.textAlign = 'left'; }
@@ -153,7 +157,7 @@
     for (const z of [22, 8, 0]) {
       const a = (x - OX) / HW, b = (y + z - OY) / HH, tx = Math.floor((a + b) / 2), ty = Math.floor((b - a) / 2);
       const f = G.furniture(G.S).find(f => tx >= f.x && tx < f.x + f.w && ty >= f.y && ty < f.y + f.d);
-      const act = f && { bed: 'sleep', bed2: 'sleep', desk: 'study', sofa: 'sofa', tv: 'sofa', table: 'eat', fridge: 'eat', sink: 'dishes', stove: 'eat', toilet: 'toilet', basin: 'toilet', washer: 'dishes', plant: 'veranda', massage: 'massage' }[f.k];
+      const act = f && { bed: 'sleep', bed2: 'sleep', desk: 'study', sofa: 'sofa', tv: 'sofa', table: 'eat', fridge: 'eat', sink: 'dishes', stove: 'eat', toilet: 'toilet', tub: 'shower', basin: 'toilet', washer: 'dishes', plant: 'veranda', massage: 'massage' }[f.k];
       if (act) return { act };
       if (!z && ty === 9 && tx >= 0 && tx < 8) return { act: 'veranda' };
     }
