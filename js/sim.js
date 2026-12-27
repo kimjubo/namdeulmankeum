@@ -86,8 +86,9 @@
 
   G.log = (k, t, extra) => {
     const S = G.S;
-    S.log.push(Object.assign({ k, t, m: S.month, h: S.phase === 'day' ? S.hour : null }, extra));
-    if (S.log.length > 90) S.log.shift();
+    S.logN = (S.logN || 0) + 1;
+    S.log.push(Object.assign({ k, t, n: S.logN, m: S.month, h: S.phase === 'day' ? S.hour : null }, extra));
+    if (S.log.length > 400) S.log.shift();
   };
   G.say = t => {
     const S = G.S;
@@ -216,7 +217,7 @@
     }
   };
   G.startDay = () => {
-    const S = G.S; S.phase = 'day'; S.hour = 6.5; S.dinnerDone = false; S.silentUntil = 0; S.nextChat = 7.2; S.bubbles = {};
+    const S = G.S; S.phase = 'day'; S.hour = 6.5; S.dinnerDone = false; S.silentUntil = 0; S.nextChat = 7.2; S.nextNb = 6.8; S.nextFam = 7.6; S.bubbles = {};
     G.placeAtBed();
     const leave = { dad: 7.5, mom: 8.3, dau: 7.3, son: 8.2 };
     for (const id of G.IDS) {
@@ -484,6 +485,8 @@
       G.remember(`${G.mlabel()} 저녁, 넷이 다 있었다. ${d}`); G.log('quiet', '(방송 없음)');
     }
     if (S.hour >= S.nextChat) { S.nextChat = S.hour + 0.9 + rnd() * 1.1; if (S.hour >= S.silentUntil) autoChat(); }
+    if (S.hour >= (S.nextFam || 0)) { S.nextFam = S.hour + 0.7 + rnd(); if (S.hour >= S.silentUntil) G.familySay(); }
+    if (S.hour >= (S.nextNb || 0)) { S.nextNb = S.hour + 0.6 + rnd() * 1.1; if (S.hour >= S.silentUntil) G.neighborSay(); }
     for (const id in S.bubbles) if (S.bubbles[id].until < S.hour) delete S.bubbles[id];
     if (S.queue.length) return;
     if (G.checkExtra()) return;
@@ -533,7 +536,7 @@
       G.say(up ? `${G.TIERS[S.tier].floor}층 입주를 다시 한번 축하드립니다. 새 비교 대상은 "${G.TIERS[S.tier].group}"입니다. 현재 체면은 ${f}점입니다. 집은 그대로입니다.` : `수군거림이 끝났습니다. 새 이웃의 평균이 낮아 체면이 ${f}점으로 조정되었습니다. 가구는 하나도 바뀌지 않았습니다.`);
       S.queue.push({ kind: up ? 'up' : 'down', t: up ? '비교 대상이 바뀌었습니다' : '비교 대상이 바뀌었습니다', b: up ? `${G.TIERS[S.tier].floor}층의 아침. 엘리베이터에서 만난 이웃이 물었다. "아, 새로 오셨구나. 전세세요?"\n\n우리 집 수준 ${G.level()}, 이웃 평균 ${G.avg()}. 체면 ${f}점.` : `한 달 동안 모두가 이유를 궁금해했다. 그다음 달에는 아무도 기억하지 못했다.\n\n우리 집 수준 ${G.level()}, 이웃 평균 ${G.avg()}. 체면 ${f}점.` });
     }
-    G.log('chat', G.NEIGHBOR[(S.month - 1) % G.NEIGHBOR.length], { g: G.TIERS[S.tier].group });
+    G.log('chat', G.NEIGHBOR[(S.month - 1) % G.NEIGHBOR.length], { g: G.TIERS[S.tier].group, like: 20 + S.month * 7 });
     G.runLater();
     const f = G.face();
     if (!S.queue.length && f < 25 && S.month % 2) G.say('이웃 평균이 상승했습니다. 귀댁은 가만히 계셨으므로 자동으로 뒤처졌습니다.');

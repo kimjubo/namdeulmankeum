@@ -1,7 +1,7 @@
 /* 남들만큼 — 2.5D 고정 시점 집 그리기 */
 (function () {
   const HW = 34, HH = 17, OX = 382, OY = 112, VW = 900, VH = 560;
-  let cv, c, hits = [];
+  let cv, c, hits = [], view = { fit: 1, x: 0, y: 0 };
   const P = (x, y, z = 0) => [OX + (x - y) * HW, OY + (x + y) * HH - z];
   const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
   const poly = (pts, fill, stroke) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } };
@@ -105,11 +105,12 @@
   let placed = [];
   G.draw = t => {
     if (!cv) { cv = document.getElementById('stage'); c = cv.getContext('2d'); }
-    const S = G.S, dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.max(1, cv.clientWidth / VW) * dpr;
-    if (cv.width !== Math.round(VW * k)) { cv.width = Math.round(VW * k); cv.height = Math.round(VH * k); }
-    c.setTransform(k, 0, 0, k, 0, 0); hits = [];
+    const S = G.S, dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.max(1, cv.clientWidth), ch = Math.max(1, cv.clientHeight), fit = Math.min(cw / VW, ch / VH), k = fit * dpr;
+    view = { fit, x: (cw - VW * fit) / 2, y: (ch - VH * fit) / 2 }; // 남는 자리는 하늘로 채운다
+    if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+    c.setTransform(k, 0, 0, k, view.x * dpr, view.y * dpr); hits = [];
     const h = S.hour, sk = sky(h), night = h < 6 || h > 18.9, g = c.createLinearGradient(0, 0, 0, VH);
-    g.addColorStop(0, `rgb(${sk})`); g.addColorStop(1, `rgb(${lerpC(sk, [245, 236, 214], .45)})`); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+    g.addColorStop(0, `rgb(${sk})`); g.addColorStop(1, `rgb(${lerpC(sk, [245, 236, 214], .45)})`); c.fillStyle = g; c.fillRect(-3000, -3000, 7000, 7000);
     tower(h, night);
     // 바닥 두께
     poly([P(0, 10), P(14, 10), P(14, 10, -12), P(0, 10, -12)], '#8f8a7c'); poly([P(14, 0), P(14, 10), P(14, 10, -12), P(14, 0, -12)], '#77736a');
@@ -134,8 +135,8 @@
     list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
     // 베란다 난간
     for (let x = 0; x <= 8; x++) { const a = P(x, 10), b = P(x, 10, 20); c.strokeStyle = '#68756f'; c.lineWidth = 2; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); } c.beginPath(); c.moveTo(...P(0, 10, 20)); c.lineTo(...P(8, 10, 20)); c.lineWidth = 3; c.stroke();
-    if (night) { c.fillStyle = `rgba(24,30,66,${Math.min(.3, h > 18.9 ? (h - 18.9) * .1 : .2)})`; c.fillRect(0, 0, VW, VH); if (h < 23.8 && h > 18) { c.globalCompositeOperation = 'soft-light'; for (const [x, y, r] of [[3, 6.5, 190], [10, 5.5, 170]]) { const q = P(x, y, 30), gg = c.createRadialGradient(q[0], q[1], 5, q[0], q[1], r); gg.addColorStop(0, 'rgba(255,220,130,.95)'); gg.addColorStop(1, 'rgba(255,220,130,0)'); c.fillStyle = gg; c.fillRect(0, 0, VW, VH); } c.globalCompositeOperation = 'source-over'; } }
-    if (S.phase === 'day' && S.hour < S.silentUntil) { c.fillStyle = 'rgba(255,190,90,.13)'; c.fillRect(0, 0, VW, VH); }
+    if (night) { c.fillStyle = `rgba(24,30,66,${Math.min(.3, h > 18.9 ? (h - 18.9) * .1 : .2)})`; c.fillRect(-3000, -3000, 7000, 7000); if (h < 23.8 && h > 18) { c.globalCompositeOperation = 'soft-light'; for (const [x, y, r] of [[3, 6.5, 190], [10, 5.5, 170]]) { const q = P(x, y, 30), gg = c.createRadialGradient(q[0], q[1], 5, q[0], q[1], r); gg.addColorStop(0, 'rgba(255,220,130,.95)'); gg.addColorStop(1, 'rgba(255,220,130,0)'); c.fillStyle = gg; c.fillRect(-3000, -3000, 7000, 7000); } c.globalCompositeOperation = 'source-over'; } }
+    if (S.phase === 'day' && S.hour < S.silentUntil) { c.fillStyle = 'rgba(255,190,90,.13)'; c.fillRect(-3000, -3000, 7000, 7000); }
     placed = [];
     for (const id in S.bubbles) { const p = S.people[id]; if (!p.away) bubble(p, S.bubbles[id].t, id); }
   };
@@ -152,7 +153,7 @@
 
   /* 클릭: 사람 또는 가구 */
   G.pickAt = (cx, cy) => {
-    const r = cv.getBoundingClientRect(), x = (cx - r.left) / r.width * VW, y = (cy - r.top) / r.height * VH;
+    const r = cv.getBoundingClientRect(), x = (cx - r.left - view.x) / view.fit, y = (cy - r.top - view.y) / view.fit;
     const hs = hits.filter(o => Math.hypot(o.x - x, (o.y - y) * .8) < o.r).sort((a, b) => b.d - a.d); if (hs[0]) return { id: hs[0].id };
     for (const z of [22, 8, 0]) {
       const a = (x - OX) / HW, b = (y + z - OY) / HH, tx = Math.floor((a + b) / 2), ty = Math.floor((b - a) / 2);

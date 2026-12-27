@@ -1,6 +1,6 @@
 /* 1년 자동 진행: node tests/balance.js */
 const fs=require('fs'),path=require('path'),vm=require('vm');
-for(const f of ['data','sim','more','holiday'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js/'+f+'.js'),'utf8'),f);
+for(const f of ['data','sim','more','neighbors','holiday'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js/'+f+'.js'),'utf8'),f);
 const N=+process.argv[2]||200, rnd=a=>a[Math.floor(Math.random()*a.length)];
 const pol={
  방치:{plan:()=>null,talk:null,ev:()=>0},

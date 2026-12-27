@@ -64,11 +64,28 @@
     }
     put('#panel', `<h2>${G.MONTHS[S.month]}</h2>${compare()}`);
   };
-  let logN = '';
-  const log = () => {
-    const S = G.S, k = S.log.length + (S.log.length ? S.log[S.log.length - 1].t : ''); if (k === logN) return; logN = k;
-    const el = $('#log'); el.innerHTML = S.log.slice(-60).map(l => `<p class="${l.k}">${l.k === 'talk' ? `<b>${N(l.id)}</b> ${J(l.t)}<span class="in">(${J(l.inner)})</span>` : l.k === 'chat' ? `<b>${esc(l.g)}</b><br>${esc(l.t)}` : J(l.t)}</p>`).join(''); el.scrollTop = el.scrollHeight;
+  /* ---------- 댓글창: 새 말이 위에 쌓이고, 내려가면 지난 말이 있다 ---------- */
+  let feedN = 0, feedTab = 'all', unseen = 0;
+  const HUE = ['#5b7f95', '#8a6d9b', '#a0703c', '#5f8a5a', '#a85f6a', '#4f8a8a', '#7b7355'];
+  const hue = n => HUE[[...n].reduce((a, ch) => a + ch.charCodeAt(0), 0) % HUE.length];
+  const fits = l => feedTab === 'all' || (feedTab === 'fam' ? l.k === 'talk' || l.k === 'quiet' : l.k === 'chat');
+  const comment = l => {
+    const e = document.createElement('li'), when = G.MONTHS[l.m] + (l.h != null ? ' ' + timeStr(l.h) : ''); e.className = 'cm ' + l.k;
+    if (l.k === 'sys' || l.k === 'quiet') { e.innerHTML = `<p>${J(l.t)}</p>`; return e; }
+    const nm = l.k === 'talk' ? G.CAST[l.id].full : l.k === 'chat' ? l.g : '관리사무소', col = l.k === 'talk' ? G.CAST[l.id].color : l.k === 'chat' ? hue(nm) : '#1f6b4b', ini = l.k === 'talk' ? N(l.id)[0] : l.k === 'chat' ? nm[0] : '관';
+    e.innerHTML = `<span class="av" style="background:${col}" aria-hidden="true">${esc(ini)}</span><div><p class="who"><b>${esc(nm)}</b>${l.k === 'talk' ? `<em>${l.via || '우리 집'}</em>` : ''} <time>${when}</time></p><p>${J(l.t).replace(/^@\S+/, '<b class="at">$&</b>')}</p>${l.inner ? `<p class="in">속마음: ${J(l.inner)}</p>` : ''}${l.like ? `<p class="lk">좋아요 ${l.like}</p>` : ''}</div>`;
+    return e;
   };
+  const jump = () => { const b = $('#fresh'); b.hidden = !unseen; if (unseen) b.textContent = `새 말 ${unseen}개 보기`; };
+  const log = () => {
+    const S = G.S, el = $('#log'), fresh = S.log.filter(l => l.n > feedN); if (!fresh.length) return;
+    const show = fresh.filter(fits), first = !feedN, away = el.scrollTop > 24, h0 = el.scrollHeight, top0 = el.scrollTop, frag = document.createDocumentFragment(); feedN = fresh[fresh.length - 1].n;
+    show.slice().reverse().forEach(l => { const e = comment(l); if (!first) e.classList.add('new'); frag.appendChild(e); }); el.prepend(frag);
+    while (el.children.length > 400) el.lastChild.remove();
+    if (away && !first) { el.scrollTop = top0 + el.scrollHeight - h0; unseen += show.length; } else el.scrollTop = 0; // 지난 말을 읽는 중이면 자리를 지킨다
+    $('#feedn').textContent = S.logN; jump();
+  };
+  const refeed = () => { feedN = 0; unseen = 0; $('#log').textContent = ''; jump(); document.querySelectorAll('[data-a=feed]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === feedTab)); log(); };
 
   /* ---------- 대화상자 ---------- */
   const dlg = (cls, h) => `<div class="dlg ${cls}" role="dialog" aria-modal="true">${h}</div>`;
@@ -123,10 +140,11 @@
 
   const refresh = () => { top(); cards(); panel(); log(); modal(); };
   const auto = () => G.save('auto');
-  const reset = () => { G.audio.reset(); annSeen = -1; saidSeen = G.S.said ? G.S.said.n : -1; logN = ''; for (const k in cache) delete cache[k]; $('#sub').textContent = ''; paused = false; shop = false; overlay = null; target = null; started = true; };
+  const reset = () => { G.audio.reset(); annSeen = -1; saidSeen = G.S.said ? G.S.said.n : -1; for (const k in cache) delete cache[k]; $('#sub').textContent = ''; paused = false; shop = false; overlay = null; target = null; started = true; refeed(); };
   const A = {
     new: () => { G.newGame(); reset(); G.audio.play('chime'); auto(); }, load: v => { if (G.load(v)) { reset(); toast('불러왔다.'); } else toast('불러오지 못했다.'); },
     save: () => toast(G.save('manual') ? '저장했다. 되돌릴 수 있는 삶이다.' : '이 브라우저에서는 저장할 수 없다.'),
+    feed: v => { feedTab = v; refeed(); }, fresh: () => { $('#log').scrollTop = 0; unseen = 0; jump(); },
     loadmenu: () => { overlay = 'load'; }, closeo: () => { overlay = null; }, sound: () => { soundHtml = soundUi(); overlay = 'sound'; }, mute: () => { G.audio.muted = !G.audio.muted; G.audio.save(); soundHtml = soundUi(); }, sample: v => G.audio.play(v, { id: v === 'laugh' ? 'son' : v === 'cough' ? 'dad' : v === 'sigh' ? 'mom' : undefined, gap: .3 }),
     speed: v => { if (+v) { speed = +v; paused = false; } else paused = !paused; }, sel: v => { G.S.sel = v; }, tgt: v => { target = v; },
     cmd: v => { const e = G.command(G.S.sel, v); toast(e); }, talk: v => toast(G.startTalk(G.S.sel, target, v)), pick: () => toast(G.pickup(G.S.sel, target)),
@@ -138,7 +156,7 @@
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, S0 = { goods: Object.keys(G.S.goods).length, car: G.S.car, tier: G.S.tier }; G.audio.unlock(); A[a](b.dataset.v); if (a !== 'sample') G.audio.ui(a, S0); refresh(); });
   document.addEventListener('input', e => { const k = e.target.dataset.vol; if (k) { G.audio.vol[k] = +e.target.value; G.audio.save(); } });
-  document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button') && started) { e.preventDefault(); paused = !paused; refresh(); } });
+  document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button,#log') && started) { e.preventDefault(); paused = !paused; refresh(); } });
   $('#stage').addEventListener('click', e => {
     const h = G.pickAt(e.clientX, e.clientY); if (!h) return; const S = G.S;
     if (h.id) { if (S.phase === 'day' && h.id !== S.sel) target = h.id === target ? (S.sel = h.id, null) : h.id; else S.sel = h.id; }
@@ -146,6 +164,7 @@
     refresh();
   });
 
+  $('#log').addEventListener('scroll', () => { if (unseen && $('#log').scrollTop < 24) { unseen = 0; jump(); } }, { passive: true });
   const HOUR = 4; // 1배속에서 게임 1시간 = 4초
   // 집이 비면 고른 배속의 8배(최대 40배속). 누가 돌아오면 그 순간 원래 속도로 돌아온다
   const empty = () => G.S.phase === 'day' && G.IDS.every(i => G.S.people[i].away);

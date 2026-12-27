@@ -71,7 +71,7 @@
     const m = [1, 2, 3, 4, 5, 7, 8, 9].filter(x => x > S.month).sort(() => Math.random() - .5); S.extra = {};
     Object.keys(G.EXTRA).forEach((k, i) => { if (m[i] !== undefined) S.extra[m[i]] = k; }); S.later = S.later || [];
   };
-  G.fillOld = S => { if (!S.extra) G.seedExtra(S); S.later = S.later || []; for (const id of G.IDS) S.people[id].ills = S.people[id].ills || []; return S; };
+  G.fillOld = S => { if (!S.extra) G.seedExtra(S); S.later = S.later || []; if (!S.logN) S.log.forEach(l => { l.n = S.logN = (S.logN || 0) + 1; }); for (const id of G.IDS) S.people[id].ills = S.people[id].ills || []; return S; };
   G.checkExtra = () => {
     const S = G.S, k = S.extra && S.extra[S.month]; if (!k || S.hour < G.EXTRA[k].at) return false;
     delete S.extra[S.month]; S.queue.push({ kind: 'ext', key: k, t: G.EXTRA[k].t }); return true;

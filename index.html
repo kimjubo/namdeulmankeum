@@ -20,16 +20,17 @@
   <div id="ann" role="status"><b>안내방송</b><p></p></div>
   <main>
     <section id="left">
-      <div id="scene"><canvas id="stage" role="img" aria-label="101동 우리 집. 가족이나 가구를 눌러 지시할 수 있다."></canvas><div id="ff" hidden>▶▶ 빈집, 시간이 빨리 갑니다</div><div id="sub" aria-live="polite"></div><div id="toast" role="alert"></div></div>
+      <div id="scene"><section id="feed" aria-label="말 기록"><header><h2>오가는 말 <span id="feedn"></span></h2><div class="ft"><button data-a="feed" data-v="all" aria-pressed="true">전체</button><button data-a="feed" data-v="fam" aria-pressed="false">가족</button><button data-a="feed" data-v="nb" aria-pressed="false">이웃</button></div></header><button id="fresh" data-a="fresh" hidden></button><ol id="log" tabindex="0" aria-label="가족과 이웃이 한 말, 최신순"></ol></section><div id="house"><canvas id="stage" role="img" aria-label="101동 우리 집. 가족이나 가구를 눌러 지시할 수 있다."></canvas><div id="ff" hidden>▶▶ 빈집, 시간이 빨리 갑니다</div><div id="sub" aria-live="polite"></div><div id="toast" role="alert"></div></div></div>
       <div id="cards"></div>
     </section>
-    <aside id="side"><div id="panel"></div><div id="logbox"><h2>단지 기록</h2><div id="log" tabindex="0"></div></div></aside>
+    <aside id="side"><div id="panel"></div></aside>
   </main>
 </div>
 <div id="modal"></div>
 <script src="js/data.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/more.js"></script>
+<script src="js/neighbors.js"></script>
 <script src="js/holiday.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>
