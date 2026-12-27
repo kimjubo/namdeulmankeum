@@ -26,7 +26,7 @@
   };
   const cards = () => {
     const S = G.S;
-    if (!$('#cards').children.length) $('#cards').innerHTML = G.IDS.map(id => `<button class="card" id="c-${id}" data-a="sel" data-v="${id}"><div class="nm">${N(id)}<span></span></div><div class="sl">스트레스</div><div class="st" role="img"><i></i></div><div class="nd">${G.NEEDS.map(([k, l]) => `<div data-k="${k}">${l}<u><i></i></u></div>`).join('')}</div></button>`).join('');
+    if (!$('#cards').children.length) $('#cards').innerHTML = G.IDS.map(id => `<button class="card" id="c-${id}" data-a="sel" data-v="${id}"><div class="hd"><img class="pf" src="${G.CAST[id].face}" alt=""><div><div class="nm">${N(id)}<span></span></div><div class="sl">스트레스</div><div class="st" role="img"><i></i></div></div></div><div class="nd">${G.NEEDS.map(([k, l]) => `<div data-k="${k}">${l}<u><i></i></u></div>`).join('')}</div></button>`).join('');
     for (const id of G.IDS) {
       const p = S.people[id], e = $('#c-' + id), [s, bad] = state(p); e.setAttribute('aria-pressed', S.sel === id);
       const sp = e.querySelector('.nm span'); if (sp.textContent !== s) sp.textContent = s; sp.className = bad ? 'bad' : '';
@@ -41,7 +41,7 @@
   const panel = () => {
     const S = G.S, id = S.sel, p = S.people[id], tabs = `<div class="tabs">${G.IDS.map(i => `<button data-a="sel" data-v="${i}" aria-pressed="${i === id}">${N(i)}</button>`).join('')}</div>`;
     if (S.phase === 'day') {
-      let h = `<h2>${G.CAST[id].full} <span class="sm">${G.CAST[id].age}세 · ${id === 'dad' && S.title === '부장' ? '중견기업 부장' : G.CAST[id].job}</span></h2><p class="sm">${G.CAST[id].trait}${p.grade != null ? ` · 성적 ${Math.round(p.grade)}` : ''}</p>`;
+      let h = `<div class="who1"><img class="pf big" src="${G.CAST[id].face}" alt="${G.CAST[id].full} 얼굴"><div><h2>${G.CAST[id].full} <span class="sm">${G.CAST[id].age}세 · ${id === 'dad' && S.title === '부장' ? '중견기업 부장' : G.CAST[id].job}</span></h2><p class="sm">${G.CAST[id].trait}${p.grade != null ? ` · 성적 ${Math.round(p.grade)}` : ''}</p></div></div>`;
       if (p.ills.length) h += `<p class="ill">${p.ills.map(k => `<b>${G.ILLS[k].name}</b> ${G.ILLS[k].desc}`).join('<br>')}<br>일과에서 병원을 고르면 하나씩 낫는다.</p>`;
       if (p.away) h += `<h3>${esc(p.away.label)}</h3><p>${timeStr(p.away.to)}쯤 돌아온다. 돌아와야 말을 걸 수 있다.</p>`;
       else {
@@ -73,7 +73,7 @@
     const e = document.createElement('li'), when = G.MONTHS[l.m] + (l.h != null ? ' ' + timeStr(l.h) : ''); e.className = 'cm ' + l.k;
     if (l.k === 'sys' || l.k === 'quiet') { e.innerHTML = `<p>${J(l.t)}</p>`; return e; }
     const nm = l.k === 'talk' ? G.CAST[l.id].full : l.k === 'chat' ? l.g : '관리사무소', col = l.k === 'talk' ? G.CAST[l.id].color : l.k === 'chat' ? hue(nm) : '#1f6b4b', ini = l.k === 'talk' ? N(l.id)[0] : l.k === 'chat' ? nm[0] : '관';
-    e.innerHTML = `<span class="av" style="background:${col}" aria-hidden="true">${esc(ini)}</span><div><p class="who"><b>${esc(nm)}</b>${l.k === 'talk' ? `<em>${l.via || '우리 집'}</em>` : ''} <time>${when}</time></p><p>${J(l.t).replace(/^@\S+/, '<b class="at">$&</b>')}</p>${l.inner ? `<p class="in">속마음: ${J(l.inner)}</p>` : ''}${l.like ? `<p class="lk">좋아요 ${l.like}</p>` : ''}</div>`;
+    e.innerHTML = `${l.k === 'talk' ? `<img class="av" src="${G.CAST[l.id].face}" alt="">` : `<span class="av" style="background:${col}" aria-hidden="true">${esc(ini)}</span>`}<div><p class="who"><b>${esc(nm)}</b>${l.k === 'talk' ? `<em>${l.via || '우리 집'}</em>` : ''} <time>${when}</time></p><p>${J(l.t).replace(/^@\S+/, '<b class="at">$&</b>')}</p>${l.inner ? `<p class="in">속마음: ${J(l.inner)}</p>` : ''}${l.like ? `<p class="lk">좋아요 ${l.like}</p>` : ''}</div>`;
     return e;
   };
   const jump = () => { const b = $('#fresh'); b.hidden = !unseen; if (unseen) b.textContent = `새 말 ${unseen}개 보기`; };

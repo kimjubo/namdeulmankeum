@@ -6,10 +6,10 @@ G.SEASONS = ['봄', '여름', '가을', '겨울'];
 G.IDS = ['dad', 'mom', 'dau', 'son'];
 
 G.CAST = {
-  dad: { name: '정호', full: '박정호', age: 48, job: '중견기업 차장', color: '#3f6c9b', hair: '#2b2724', chore: 0.25, h: 1.0, trait: '말 대신 헛기침을 한다' },
-  mom: { name: '수진', full: '이수진', age: 45, job: '물류회사 계약직', color: '#c2553f', hair: '#4a2f26', chore: 1.0, h: 0.95, trait: '괜찮다고 말한 횟수를 기억한다' },
-  dau: { name: '서연', full: '박서연', age: 18, job: '고3', color: '#7a5ea8', hair: '#211d1f', chore: 0.3, h: 0.93, trait: '방문 닫는 소리로 의사를 표현한다' },
-  son: { name: '민준', full: '박민준', age: 12, job: '초6', color: '#e0a526', hair: '#33271f', chore: 0.1, h: 0.72, trait: '꿈을 물으면 연봉부터 되묻는다' }
+  dad: { face: 'img/dad.jpg', name: '정호', full: '박정호', age: 48, job: '중견기업 차장', color: '#3f6c9b', hair: '#2b2724', chore: 0.25, h: 1.0, trait: '말 대신 헛기침을 한다' },
+  mom: { face: 'img/mom.jpg', name: '수진', full: '이수진', age: 45, job: '물류회사 계약직', color: '#c2553f', hair: '#4a2f26', chore: 1.0, h: 0.95, trait: '괜찮다고 말한 횟수를 기억한다' },
+  dau: { face: 'img/dau.jpg', name: '서연', full: '박서연', age: 18, job: '고3', color: '#7a5ea8', hair: '#211d1f', chore: 0.3, h: 0.93, trait: '방문 닫는 소리로 의사를 표현한다' },
+  son: { face: 'img/son.jpg', name: '민준', full: '박민준', age: 12, job: '초6', color: '#e0a526', hair: '#33271f', chore: 0.1, h: 0.72, trait: '꿈을 물으면 연봉부터 되묻는다' }
 };
 
 G.NEEDS = [['sleep', '잠'], ['food', '밥'], ['money', '돈'], ['bond', '정'], ['solo', '혼자'], ['face', '체면']];
