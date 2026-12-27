@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>남들만큼</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--green:#1f6b4b;--deep:#154a35;--paper:#fbfaf4;--ink:#1d2a26;--mute:#5d6a64;--line:#d5d8cd;--red:#b92f25;--sun:#ffd23e;--wash:#eceee4;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:15px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--wash);word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;min-height:38px}
+button:hover:not(:disabled){border-color:var(--green)}
+button:focus-visible,#log:focus-visible{outline:3px solid var(--sun);outline-offset:1px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.go:hover:not(:disabled){background:#9c251c;border-color:#9c251c}
+#app{height:100%;display:flex;flex-direction:column}
+#top{background:var(--green);color:#fff;display:flex;align-items:center;gap:8px 18px;padding:8px 16px;flex-wrap:wrap}
+#top h1{font:700 23px/1.1 Batang,"AppleMyungjo",serif}
+#clock{display:flex;gap:4px 16px;flex-wrap:wrap;font-variant-numeric:tabular-nums;flex:1 1 340px}
+#clock b{font-weight:700}
+#top button{background:var(--deep);border-color:transparent;color:#fff;padding:4px 11px;min-height:34px}
+#top button[aria-pressed=true]{background:var(--sun);color:var(--ink);font-weight:700}
+#speed,#menu{display:flex;gap:4px}
+#top #speed button{width:58px;height:34px;padding:0;flex:none;display:grid;place-items:center}#speed svg{display:block;pointer-events:none}
+#ann{display:flex;gap:12px;align-items:center;background:var(--paper);border-bottom:2px solid var(--ink);padding:7px 16px;min-height:46px}
+#ann b{flex:none;background:var(--ink);color:#fff;font-size:13px;padding:2px 9px;border-radius:3px}
+#ann p{font-family:Batang,"AppleMyungjo",serif;font-size:16px}
+#ann.quiet{background:#ffe7bd}#ann.quiet>*{visibility:hidden}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 350px}
+#left{display:flex;flex-direction:column;min-height:0}
+#scene{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#bcd3d2}
+#stage{display:block;aspect-ratio:900/560;max-width:100%;max-height:100%;width:auto;height:100%;cursor:pointer}
+#sub{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:min(92%,620px);text-align:center;background:rgba(20,28,25,.86);color:#fff;border-radius:6px;padding:7px 14px;pointer-events:none}
+#ff{position:absolute;top:12px;left:14px;background:var(--sun);color:var(--ink);font-weight:700;padding:5px 12px;border-radius:4px;pointer-events:none}#ff[hidden]{display:none}
+#sub:empty,#toast:empty{display:none}
+#sub i{display:block;font-style:normal;color:var(--sun)}
+#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;padding:7px 14px;border-radius:6px;max-width:92%}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--paper);border-top:2px solid var(--ink)}
+.card{text-align:left;border:0;border-right:1px solid var(--line);border-radius:0;background:none;padding:8px 12px 10px;display:block}
+.card[aria-pressed=true]{background:#fff3c4;box-shadow:inset 0 4px 0 var(--sun)}
+.card .nm{display:flex;justify-content:space-between;gap:6px;font-weight:700}
+.card .nm span{font-weight:400;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .nm span.bad{color:var(--red);font-weight:700}
+.sl{font-size:13px;line-height:1.2;color:var(--mute)}.st{height:9px;background:#e3e0d5;border-radius:2px;margin:2px 0 6px;overflow:hidden}.st i{display:block;height:100%;background:var(--red)}
+.nd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px;font-size:13px}
+.nd div{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:5px;white-space:nowrap}
+.nd u{height:6px;background:#dfe2d8;border-radius:2px;text-decoration:none;overflow:hidden}.nd u i{display:block;height:100%;background:var(--green)}
+.nd .low i{background:#d98a1f}.nd .no i{background:var(--red)}
+#side{border-left:2px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;min-height:0}
+#panel{padding:14px 16px;overflow:auto;flex:1 1 auto}
+#panel h2,#logbox h2{font-size:18px;line-height:1.3}
+#panel h3{font-size:15px;margin:14px 0 6px}
+.sm{font-size:13px;color:var(--mute)}
+#logbox{flex:0 1 200px;min-height:110px;border-top:1px solid var(--line);display:flex;flex-direction:column;padding:10px 0 0 16px}
+#logbox h2{font-size:15px}
+#log{overflow:auto;font-size:13.5px;padding:4px 16px 10px 0;flex:1}
+#log p{padding:4px 0;border-bottom:1px solid #e9e8de}
+#log .ann{font-family:Batang,serif}#log .in{color:#8a5a00;display:block}#log .quiet{color:#8a5a00;text-align:center}#log .chat b{color:var(--green)}
+.opts{display:grid;gap:5px}
+.opt{text-align:left;display:block;width:100%;padding:6px 10px}
+.opt span{display:block;font-size:13px;color:var(--mute)}
+.opt[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}.opt[aria-pressed=true] span{color:#d9ecdf}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0}.tabs button{padding:5px 2px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{padding:4px 10px;min-height:34px;font-size:14px}
+.row{display:flex;gap:8px;margin-top:12px}.row>*{flex:1}
+.cmp{margin:8px 0;padding:0;list-style:none}.cmp li{display:grid;grid-template-columns:76px 1fr 30px;gap:8px;align-items:center;font-size:13px}.cmp u{height:10px;background:#dfe2d8;text-decoration:none}.cmp u i{display:block;height:100%;background:var(--green)}.cmp .them i{background:var(--red)}
+#modal:empty{display:none}
+#modal{position:fixed;inset:0;background:rgba(18,32,26,.62);display:grid;place-items:center;padding:16px;overflow:auto;z-index:5}
+.dlg{background:var(--paper);border-radius:8px;width:min(560px,100%);padding:26px 28px;max-height:100%;overflow:hidden auto;border-top:10px solid var(--green)}
+.dlg h2{font:700 27px/1.25 Batang,"AppleMyungjo",serif;margin-bottom:10px}
+.dlg p{white-space:pre-line;margin-bottom:14px}
+.dlg.break{border-color:var(--red);background:#2a1614;color:#f8ebe5}.dlg.break h2{font-size:42px;color:#ff8a78}
+.dlg.wake,.dlg.up{border-color:var(--sun)}.dlg.wake h2{font-size:40px}
+.dlg .q{font:700 20px Batang,serif}
+.dlg .opts{gap:8px}.dlg .opt{padding:11px 14px}
+.led{width:100%;border-collapse:collapse;margin-bottom:12px;font-variant-numeric:tabular-nums}.led td{padding:4px 0;border-bottom:1px solid var(--line)}.led td:last-child{text-align:right}.led .m{color:var(--red)}.led .t td{border-top:2px solid var(--ink);font-weight:700}
+.wide{width:min(980px,100%)}
+.title{width:min(720px,100%);background:var(--green);color:#fff;border:0;padding:40px 44px}.title h2{font-size:clamp(46px,9vw,84px);line-height:1;margin-bottom:14px}.title p{max-width:34em}.title .row{max-width:460px;flex-wrap:wrap}.title .row button{background:var(--deep);border-color:transparent}.title .row .go{background:var(--sun);color:var(--ink)}
+.title ul{padding-left:18px;margin:0 0 18px}
+.goods{display:grid;gap:8px}.goods>div{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+.table{background:#7a4f31;border-radius:10px;padding:12px;color:#fff;margin-bottom:10px}
+.foes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.foe{background:#5a3821;border-radius:6px;padding:7px 10px;font-size:14px}.foe.act{background:var(--red)}.foe u{display:block;height:6px;background:#0005;margin-top:4px}.foe u i{display:block;height:100%;background:var(--sun)}
+.jab{background:#fff;color:var(--ink);border-radius:8px;padding:10px 14px;margin-bottom:8px;min-height:62px}.jab b{color:var(--red)}
+.seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.seat{color:var(--ink);background:#f4e6cf;border:2px solid transparent;padding:7px 4px;text-align:center;line-height:1.35;height:100%}.seat small{display:block;color:#6a5038;font-size:13px}.seat.kit{background:#cfd9d6}.seat.aim{border-color:var(--red);background:#ffd9d2}.seat.splash{border-color:#e39b2f}.seat[aria-pressed=true]{background:var(--sun)}
+.hand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.hand button{text-align:left;padding:9px 11px;height:100%;display:flex;flex-direction:column;border:2px solid var(--ink)}.hand span{font-size:13px;color:var(--mute)}.hand em{font-style:normal;color:var(--red);font-weight:700;font-size:13px}
+.hlog{font-size:14px;height:92px;overflow:auto;border-top:1px solid var(--line);padding-top:6px}.hlog p{margin:0 0 3px}
+.recs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:14px 0}
+.rec{padding:20px}.rec h3{font:700 21px Batang,serif;margin-bottom:10px}.rec.pub{background:#fff;border:2px solid var(--ink)}.rec.mem{background:#ffe7bd}.rec dl{margin:0}.rec dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.rec dt{color:var(--mute);flex:none}.rec dd{margin:0;font-weight:700;text-align:right}.rec ol{padding-left:0;list-style:none;margin:0;font-family:Batang,serif}.rec li{padding:5px 0}.rec h4{margin:14px 0 4px}
+@media(max-width:1050px){main{grid-template-columns:minmax(0,1fr) 300px}.nd{grid-template-columns:1fr 1fr;gap:3px 6px}.card{padding:8px}.nd div{grid-template-columns:28px 1fr;gap:3px}}
+@media(max-width:860px){#app{height:auto}main{display:block}#stage{width:100%;height:auto}#side{border-left:0;border-top:2px solid var(--ink)}#panel{overflow:visible}#logbox{height:260px}#log{height:200px}.recs{grid-template-columns:1fr}.dlg{padding:20px 18px}}
+@media(max-width:560px){#cards{grid-template-columns:1fr 1fr}.hand{grid-template-columns:1fr 1fr}.title{padding:28px 22px}.seats{gap:4px}.seat{font-size:13px;padding:6px 1px}.seat small{font-size:12px}#sub{position:static;transform:none;width:100%;border-radius:0}#scene{flex-direction:column}.foe{padding:6px;font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.dlg.break h2{animation:hit .35s}@keyframes hit{0%{transform:translateY(-14px)}60%{transform:translateY(3px)}}}
+.goods+.row{position:sticky;bottom:-26px;background:var(--paper);padding:10px 0 26px;margin-bottom:-26px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1>남들만큼</h1>
+    <div id="clock" aria-live="off"></div>
+    <div id="speed" role="group" aria-label="시간 속도"></div>
+    <div id="menu">
+      <button data-a="save" id="b-save">저장</button><button data-a="loadmenu" id="b-load">불러오기</button><button data-a="mute" id="b-mute">소리 끄기</button>
+    </div>
+  </header>
+  <div id="ann" role="status"><b>안내방송</b><p></p></div>
+  <main>
+    <section id="left">
+      <div id="scene"><canvas id="stage" role="img" aria-label="101동 우리 집. 가족이나 가구를 눌러 지시할 수 있다."></canvas><div id="ff" hidden>▶▶ 빈집, 시간이 빨리 갑니다</div><div id="sub" aria-live="polite"></div><div id="toast" role="alert"></div></div>
+      <div id="cards"></div>
+    </section>
+    <aside id="side"><div id="panel"></div><div id="logbox"><h2>단지 기록</h2><div id="log" tabindex="0"></div></div></aside>
+  </main>
+</div>
+<div id="modal"></div>
+<script>
+/* 남들만큼 — 대사, 일과, 사건 데이터 */
+var G = globalThis.G = {};
+
+G.MONTHS = ['3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월', '1월', '2월'];
+G.SEASONS = ['봄', '여름', '가을', '겨울'];
+G.IDS = ['dad', 'mom', 'dau', 'son'];
+
+G.CAST = {
+  dad: { name: '정호', full: '박정호', age: 48, job: '중견기업 차장', color: '#3f6c9b', hair: '#2b2724', chore: 0.25, h: 1.0, trait: '말 대신 헛기침을 한다' },
+  mom: { name: '수진', full: '이수진', age: 45, job: '물류회사 계약직', color: '#c2553f', hair: '#4a2f26', chore: 1.0, h: 0.95, trait: '괜찮다고 말한 횟수를 기억한다' },
+  dau: { name: '서연', full: '박서연', age: 18, job: '고3', color: '#7a5ea8', hair: '#211d1f', chore: 0.3, h: 0.93, trait: '방문 닫는 소리로 의사를 표현한다' },
+  son: { name: '민준', full: '박민준', age: 12, job: '초6', color: '#e0a526', hair: '#33271f', chore: 0.1, h: 0.72, trait: '꿈을 물으면 연봉부터 되묻는다' }
+};
+
+G.NEEDS = [['sleep', '잠'], ['food', '밥'], ['money', '돈'], ['bond', '정'], ['solo', '혼자'], ['face', '체면']];
+
+G.TIERS = [
+  { floor: 3, name: '3층', house: 10, avg: 34, group: '저층 주민 단톡방', view: '주차장 전망' },
+  { floor: 9, name: '9층', house: 22, avg: 52, group: '중층 라인 단톡방', view: '앞 동 전망' },
+  { floor: 17, name: '17층', house: 36, avg: 86, group: '로열층 입주민 모임', view: '한강 전망(까치발 기준)' }
+];
+
+G.CARS = [
+  { name: '11년 된 준중형', lv: 8, pay: 0 },
+  { name: '신형 대형 세단', lv: 20, pay: 62 },
+  { name: '수입 SUV', lv: 32, pay: 118 }
+];
+
+G.GOODS = {
+  robot: { name: '로봇청소기', price: 120, lv: 3, desc: '집안일이 덜 쌓인다. 청소 전에 바닥을 치우는 새 집안일이 생긴다.' },
+  massage: { name: '안마의자', price: 380, lv: 5, desc: '누우면 스트레스가 줄어든다. 석 달 뒤 고급 빨래걸이가 된다.' },
+  styler: { name: '의류관리기', price: 170, lv: 4, desc: '셔츠가 구김 없이 출근한다. 사람은 해당되지 않는다.' },
+  bag: { name: '명품 가방', price: 450, lv: 8, desc: '학부모 모임 전용. 비 오는 날에는 사람이 가방을 씌워 준다.' }
+};
+
+/* 저녁(평일) / 낮(주말) 일과. 하루가 한 달을 대표한다. */
+G.PLANS = {
+  week: {
+    dad: {
+      home: { label: '칼퇴', note: '저녁 7시 전 귀가. 부장님이 시계를 본다', end: 18.7 },
+      over: { label: '야근', note: '+45만 · 승진 점수', end: 22.6, cash: 45, promo: 2, stress: 9 },
+      drink: { label: '회식', note: '승진 점수 큼 · 귀가 늦음', end: 23.2, promo: 3, stress: 8, need: { food: 30, sleep: -10 } },
+      drive: { label: '대리운전', note: '+75만 · 잠을 판다', end: 23.7, cash: 75, stress: 12, need: { sleep: -18 } }
+    },
+    mom: {
+      home: { label: '정시 퇴근', note: '퇴근 후 집으로 다시 출근', end: 17.8 },
+      over: { label: '연장근무', note: '+32만', end: 21, cash: 32, stress: 8 },
+      meet: { label: '학부모 모임', note: '-12만 · 평판 상승', end: 21.3, cash: -12, repute: 3, stress: 6, need: { food: 30, solo: -10 } }
+    },
+    dau: {
+      acad: { label: '학원', note: '-90만 · 성적 크게 상승', end: 22, cash: -90, grade: 11, stress: 9, need: { food: 20 } },
+      lib: { label: '독서실', note: '-15만 · 성적 상승 · 혼자 있기', end: 21.2, cash: -15, grade: 8, stress: 4, need: { solo: 25, food: 20 } },
+      home: { label: '집으로', note: '쉰다. 온 가족이 불안해한다', end: 17.2 }
+    },
+    son: {
+      acad: { label: '학원', note: '-45만 · 성적 상승', end: 20.8, cash: -45, grade: 8, stress: 8, need: { food: 15 } },
+      play: { label: '놀이터', note: '친구들은 전부 학원에 있다', end: 17.4, stress: -8, need: { solo: 20 } },
+      home: { label: '집으로', note: '', end: 15.6 }
+    }
+  },
+  end: {
+    dad: {
+      home: { label: '집에서 쉬기', note: '소파와 한 몸이 된다' },
+      extra: { label: '특근', note: '+50만 · 승진 점수', end: 18, cash: 50, promo: 1, stress: 9 },
+      trip: { label: '가족 나들이', note: '넷이 다 가야 의미가 있다', end: 17, trip: 1 }
+    },
+    mom: {
+      home: { label: '집에서 쉬기', note: '쉰 적 없음', stress: 0 },
+      side: { label: '부업', note: '+35만', end: 17.5, cash: 35, stress: 8 },
+      trip: { label: '가족 나들이', note: '도시락은 누가 쌀까', end: 17, trip: 1 }
+    },
+    dau: {
+      acad: { label: '주말 특강', note: '-60만 · 성적 크게 상승', end: 18, cash: -60, grade: 11, stress: 9 },
+      home: { label: '집에서 쉬기', note: '문은 닫혀 있다' },
+      trip: { label: '가족 나들이', note: '휴대폰은 가져간다', end: 17, trip: 1 }
+    },
+    son: {
+      acad: { label: '영재원 대비반', note: '-40만 · 무엇에 대비하는지 모른다', end: 17, cash: -40, grade: 8, stress: 9 },
+      home: { label: '집에서 쉬기', note: '' },
+      trip: { label: '가족 나들이', note: '유일하게 신났다', end: 17, trip: 1 }
+    }
+  }
+};
+
+/* 상호작용. type: pc 부모→자녀, cp 자녀→부모, ss 부부, sib 남매 */
+G.TALKS = [
+  { id: 'good4u', type: 'pc', label: '"다 너 잘되라고 하는 말이야"', hint: '성적이 확실히 오른다', line: '다 너 잘되라고 하는 말이야.', inner: '나처럼 살까 봐 무섭다.', reply: '…네.', rinner: '한 글자로 할 수 있는 가장 긴 대답이었다.', grade: 8, tstress: 11, hurt: 14, rel: -4, heard: 1 },
+  { id: 'nextdoor', type: 'pc', label: '"옆집 애는 말이야"', hint: '성적이 오른다. 옆집 애도 듣고 있다', line: '1203호 애는 벌써 다 끝냈다더라.', inner: '그 집 엄마도 우리 애 얘기를 한다던데.', reply: '그럼 걔 데려다 키워.', rinner: '진짜로 데려올까 봐 겁났다.', grade: 5, tstress: 9, hurt: 10, rel: -6 },
+  { id: 'sit', type: 'pc', label: '아무 말 없이 옆에 앉기', hint: '정이 쌓인다. 성과는 없다', line: '……', inner: '할 말을 스무 개쯤 삼켰다.', reply: '…왜?', rinner: '그냥 좀 더 있다 갔으면.', need: { bond: 22 }, tstress: -13, sstress: -5, hurt: -5, rel: 9, mem: '{m}, {a}은(는) {b} 옆에 말없이 앉아 있었다. 무슨 얘기를 했는지는 기억나지 않는다. 안 했으니까.' },
+  { id: 'money', type: 'pc', label: '용돈 쥐여 주기 (-5만)', hint: '돈으로 살 수 있는 정', line: '엄마한테는 말하지 마라.', inner: '엄마도 똑같이 말하고 줬겠지.', reply: '감사합니다!', rinner: '양쪽에서 받았다.', cash: -5, need: { bond: 10 }, tstress: -8, rel: 5 },
+  { id: 'sorryP', type: 'pc', sorry: 1, label: '미안하다고 말하기', hint: '어지간해서는 나오지 않는 말' },
+
+  { id: 'fine', type: 'cp', label: '"나 괜찮아"', hint: '모두가 안심한다. 한 명만 빼고', line: '나 괜찮아. 신경 쓰지 마.', inner: '신경 써.', reply: '그래, 우리 애가 속이 깊어.', rinner: '안 괜찮은 거 아는데, 물어보기가 무섭다.', tstress: -8, sstress: 5, hurtSelf: 5 },
+  { id: 'quit', type: 'cp', label: '"학원 그만두고 싶어"', hint: '한 번은 해야 하는 말', line: '나 학원… 그만두고 싶어.', inner: '사흘 동안 연습한 문장이다.', reply: '…밥은 먹었니.', rinner: '나도 회사 그만두고 싶다.', sstress: -14, tstress: 8, rel: 5, hurtSelf: -5 },
+  { id: 'rub', type: 'cp', label: '어깨 주물러 주기', hint: '30초 만에 끝난다. 효과는 길다', line: '아빠 엄마 어깨가 왜 이렇게 딱딱해.', inner: '언제 이렇게 작아졌지.', reply: '어이구, 시원하다.', rinner: '이 30초로 석 달을 버틴다.', need: { bond: 20 }, tstress: -15, rel: 9, mem: '{m}, {a}이(가) {b}의 어깨를 30초쯤 주물렀다. {b}은(는) 회사에서 그 얘기를 세 번 했다.' },
+
+  { id: 'thanks', type: 'ss', label: '"수고했어"', hint: '네 글자. 꺼내기는 어렵다', line: '오늘도 수고했어.', inner: '마지막으로 말한 게 언제였더라.', reply: '…당신도.', rinner: '무슨 사고 친 건 아니겠지.', need: { bond: 18 }, tstress: -11, sstress: -4, rel: 8 },
+  { id: 'walk', type: 'ss', label: '단지 한 바퀴 돌기', hint: '분리수거를 핑계로', line: '분리수거 같이 갈래?', inner: '집에서는 할 수 없는 얘기가 있다.', reply: '잠깐만, 겉옷.', rinner: '이 사람이랑 걷는 거 오랜만이네.', need: { bond: 20, solo: 10 }, tstress: -12, sstress: -12, rel: 9, mem: '{m}, 두 사람은 분리수거를 핑계로 단지를 두 바퀴 돌았다. 종이상자 하나 버리는 데 40분이 걸렸다.' },
+  { id: 'bank', type: 'ss', label: '"통장 얘기 좀 하자"', hint: '지출이 줄고 온도도 내려간다', line: '우리 통장 얘기 좀 하자.', inner: '누구 탓인지 정하고 싶은 건 아니다.', reply: '내가 쓴 게 뭐 있다고.', rinner: '커피값은 말하지 말자.', cash: 40, tstress: 9, sstress: 5, rel: -5 },
+  { id: 'sorryS', type: 'ss', sorry: 1, label: '미안하다고 말하기', hint: '어지간해서는 나오지 않는 말' },
+
+  { id: 'ramen', type: 'sib', label: '같이 라면 끓여 먹기', hint: '부모님 몰래 하면 더 맛있다', line: '물 네가 맞춰.', inner: '얘 언제 이렇게 컸지.', reply: '면은 꼬들하게.', rinner: '누나가 오늘은 안 무섭다.', need: { bond: 16, food: 35 }, sneed: { bond: 14, food: 35 }, tstress: -10, sstress: -10, rel: 9, mem: '{m} 밤, 남매는 라면 두 개를 세 개처럼 나눠 먹었다. 냄비는 엄마가 발견했다.' },
+  { id: 'cover', type: 'sib', label: '비밀 지켜 주기', hint: '가족 안의 비공개 협약', line: '아까 그거, 말 안 할게.', inner: '나중에 써먹어야지.', reply: '…진짜지?', rinner: '이 집에서 믿을 사람은 얘뿐이다.', tstress: -9, rel: 6, hurt: -3 }
+];
+
+/* 자율 대사: [말하는 사람, 듣는 사람, 대사, 속마음] */
+G.CHAT = [
+  ['mom', '*', '괜찮아, 신경 쓰지 마.', '신경 써.'],
+  ['mom', '*', '엄마는 생선 머리가 좋아.', '한 번도 좋아한 적 없다.'],
+  ['mom', 'dad', '냉장고에 반찬 있어.', '꺼내서 데우고 치우는 것까지가 식사다.'],
+  ['mom', 'dau', '문 좀 열어 놔.', '네 얼굴이 기억 안 나려고 해.'],
+  ['mom', 'son', '숙제 다 했어?', '안부 인사를 이것밖에 모르겠다.'],
+  ['dad', '*', '회사야 뭐, 똑같지.', '내 자리 옆에 빈 책상이 하나 더 생겼다.'],
+  ['dad', 'dau', '공부는… 할 만하냐.', '다른 질문을 준비했는데 까먹었다.'],
+  ['dad', 'mom', '언제 여행이나 한번 가자.', '일정이 생성되지 않았습니다.'],
+  ['dad', 'son', '아빠 때는 말이야.', '아빠 때도 똑같이 싫었다.'],
+  ['dad', '*', '에어컨은 26도가 적당해.', '관리비 고지서를 이미 봤다.'],
+  ['dau', '*', '알아서 할게.', '어떻게 하는 건지 누가 알려 줬으면.'],
+  ['dau', 'mom', '밥 먹고 왔어.', '삼각김밥 하나.'],
+  ['dau', 'dad', '노크 좀.', '노크한 건 들었다.'],
+  ['dau', 'son', '내 충전기 가져갔지.', '말 걸 핑계가 필요했다.'],
+  ['son', '*', '나 친구 많아.', '학원에만 있다.'],
+  ['son', 'mom', '우리 집은 왜 17층 아니야?', '친구가 물어봐서 물어본 것뿐이다.'],
+  ['son', 'dad', '아빠는 꿈이 뭐였어?', '대답이 늦으면 안 물어본 걸로 해야지.'],
+  ['son', 'dau', '누나 대학 가면 이 방 내 거야?', '안 갔으면 좋겠다.']
+];
+
+G.ADVICE = ['그건 네가 몰라서 하는 소리고.', '내가 해 봐서 아는데.', '요즘 애들은 간절함이 없어.', '사회 나가 봐라, 그런가.', '인생은 말이다, 자세야.'];
+
+G.BREAKS = {
+  martyr: { name: '순교자', who: ['dad', 'mom'], quote: '"내가 누구 때문에 사는데."', desc: '수입이 크게 늘고, 온 가족의 스트레스가 매시간 오른다.', ann: '{n} 님이 가족을 위해 자신을 불태우기 시작했습니다. 난방비가 절감될 예정입니다.' },
+  loan: { name: '영끌', who: ['dad', 'mom'], quote: '"지금 아니면 평생 못 사."', desc: '상의 없이 대출 6,000만 원을 받아 차를 바꿨다.', ann: '{n} 님이 영혼까지 끌어모으셨습니다. 영혼의 감정가는 6천만 원이었습니다.' },
+  kkondae: { name: '꼰대화', who: ['dad', 'mom', 'dau'], quote: '"다 겪어 봐서 하는 말이야."', desc: '입을 열 때마다 조언이 나온다. 듣는 사람의 스트레스가 오른다.', ann: '{n} 님의 모든 발화가 조언으로 전환되었습니다. 요청하신 분은 없습니다.' },
+  compare: { name: '비교병', who: ['mom', 'dad', 'son'], quote: '"1203호는 안 그런다던데."', desc: '체면이 두 배로 아프다. 가족을 부를 때 옆집 이름이 섞인다.', ann: '{n} 님이 창문 대신 옆집을 보기 시작했습니다. 전망은 늘 옆집이 더 좋습니다.' },
+  door: { name: '방문 닫기', who: ['dau', 'son'], quote: '(철컥)', desc: '대화할 수 없다. 자기 방에서만 지내고 새벽에 냉장고 앞에 나타난다.', ann: '{n} 님의 방문이 닫혔습니다. 노크는 접수되나 처리되지 않습니다.' }
+};
+G.WAKES = {
+  letgo: { name: '그러라 그래', quote: '"그러라 그래."', desc: '두 달 동안 체면이 아무렇지도 않다. 스트레스가 크게 줄었다.' },
+  leave: { name: '칼퇴', quote: '"저 먼저 들어가 보겠습니다."', desc: '두 달 동안 저녁 시간이 하루에 1칸 늘어난다. 승진 점수는 줄었다.' },
+  sorry: { name: '미안하다', quote: '"그때 그 말, 미안했다."', desc: '가족에게 쌓인 서운함이 절반으로 줄었다.' }
+};
+
+/* 매달의 사건. 9월은 추석 행사로 대체된다. */
+G.EVENTS = {
+  0: { t: '학부모 총회', b: '담임이 묻는다. "아이의 장래 희망과 부모님의 희망이 다른 분 계신가요?" 스물여덟 명이 동시에 필통을 본다.', c: [
+    { l: '가장 앞자리에 앉는다', r: '평판이 올랐다. 학급 운영위원도 되었다. 되겠다고 한 적은 없다.', fx: { repute: 3, stress: { mom: 8 } } },
+    { l: '회사 핑계로 가지 않는다', r: '아무 일도 없었다. 단톡방에 단체 사진이 올라왔다는 것만 빼면.', fx: { repute: -2, stress: { mom: 3 } } } ] },
+  1: { t: '옆집 차가 바뀌었다', b: '지하 주차장, 우리 차 옆에 새 차가 섰다. 우리 차가 갑자기 늙었다. 어제와 같은 차인데.', c: [
+    { l: '세차라도 한다 (-3만)', r: '깨끗해진 만큼 연식이 잘 보인다. 그래도 아이가 물장난을 쳤다.', fx: { cash: -3, stress: { dad: -4, son: -6 }, mem: '4월, 정호와 민준은 낡은 차를 닦다가 서로에게 물을 뿌렸다. 차는 마지막까지 더러웠다.' } },
+    { l: '"차는 굴러가면 되는 거야"라고 세 번 말한다', r: '세 번째에는 본인도 믿지 않았다.', fx: { stress: { dad: 7 } } } ] },
+  2: { t: '어버이날', b: '양가 부모님이 말씀하신다. "아무것도 필요 없다." 번역하면 작년보다는 많아야 한다.', c: [
+    { l: '봉투를 두 개 준비한다 (-60만)', r: '"뭘 이런 걸 다." 봉투는 이미 서랍에 들어가 있었다.', fx: { cash: -60, repute: 2, stress: { dad: 2, mom: 2 } } },
+    { l: '직접 찾아가 점심을 먹는다', r: '할머니는 밥을 네 번 더 퍼 주셨다. 봉투 얘기는 끝내 나오지 않았다.', fx: { stress: { dad: -4, mom: 6 }, bond: 8, mem: '5월, 할머니가 밥을 네 번 더 퍼 주셨다. 아무도 거절하지 못했다.' } } ] },
+  3: { t: '모의고사 성적표', b: '서연의 6월 모의고사 결과가 나왔다. 종이는 한 장인데 무게가 온 집안에 걸린다.', c: [
+    { l: '냉장고에 붙인다', r: '모두가 물을 마실 때마다 등급을 마신다.', fx: { grade: { dau: 4 }, stress: { dau: 11 }, hurt: { dau: 8 } } },
+    { l: '접어서 서랍에 넣는다', r: '서연은 서랍을 한참 보다가 치킨이 먹고 싶다고 했다.', fx: { cash: -3, stress: { dau: -9, mom: 4 }, mem: '6월, 성적표는 서랍에 들어갔고 치킨이 도착했다. 다리는 서연이 두 개 다 먹었다.' } } ] },
+  4: { t: '열대야와 고지서', b: '열대야 11일째. 에어컨 리모컨을 쥔 자가 이 집의 주인이다. 전기요금은 그 주인을 심판한다.', c: [
+    { l: '마음껏 튼다 (-24만)', r: '온 가족이 거실에 모여 잤다. 시원해서였다. 다른 이유는 말하지 않았다.', fx: { cash: -24, bond: 12, sleep: 15, mem: '7월, 거실에 이불 네 장을 깔고 다 같이 잤다. 민준이 가로로 잤다.' } },
+    { l: '선풍기로 버틴다', r: '"옛날엔 이것도 없었어." 옛날에는 이렇게 덥지 않았다.', fx: { sleep: -18, stress: { dad: 4, mom: 4, dau: 6, son: 4 } } } ] },
+  5: { t: '남들의 휴가', b: '화면을 내릴 때마다 남의 바다가 나온다. 그들도 싸우다 찍었겠지만, 싸움은 올라오지 않는다.', c: [
+    { l: '무리해서 호텔을 잡는다 (-180만)', r: '사진 212장 중 넷이 다 웃는 건 한 장. 그 한 장이 올라갔다.', fx: { cash: -180, repute: 6, stress: { dad: 5, mom: 3, son: -8, dau: -4 } } },
+    { l: '계곡에서 수박을 자른다 (-15만)', r: '올릴 만한 사진은 없었다. 수박씨 멀리 뱉기는 수진이 이겼다.', fx: { cash: -15, repute: -1, bond: 14, stress: { dad: -8, mom: -8, dau: -8, son: -10 }, mem: '8월, 계곡에서 수박씨 멀리 뱉기를 했다. 우승은 엄마. 상품은 없었다.' } } ] },
+  7: { t: '금리 인상', b: '은행에서 문자가 왔다. "고객님의 소중한 대출"로 시작했다. 소중해진 만큼 비싸졌다.', c: [
+    { l: '학원비는 그대로 두고 점심을 줄인다', r: '정호는 요즘 도시락이 유행이라고 했다. 부서에서 혼자 유행 중이다.', fx: { rate: 0.6, cash: 25, stress: { dad: 9, mom: 6 } } },
+    { l: '가족회의를 연다', r: '민준이 용돈을 깎아도 된다고 했다. 회의는 거기서 중단되었다.', fx: { rate: 0.6, bond: 8, stress: { dad: 5, mom: 5, son: 3 }, mem: '10월 가족회의에서 민준이 먼저 용돈을 깎아도 된다고 했다. 두 어른은 잠깐 천장을 봤다.' } } ] },
+  8: { t: '수능', b: '비행기도 멈추는 날. 부모가 할 수 있는 일은 없다. 그런데도 할 일 목록은 계속 떠오른다.', exam: 1, c: [
+    { l: '교문 앞에서 끝까지 서 있는다', r: '여덟 시간을 서 있었다. 서연은 나오면서 "춥게 왜 이러고 있어"라고 했다. (고마워.)', fx: { exam: -2, bond: 8, stress: { mom: 6, dad: 4, dau: -6 }, mem: '11월, 교문이 열렸을 때 두 사람은 아침에 섰던 자리에 그대로 있었다.' } },
+    { l: '도시락에 응원 편지를 넣는다', r: '편지의 마지막 줄은 "부담 갖지 마"였다. 가장 부담스러운 문장이었다.', fx: { exam: -5, stress: { dau: 7 } } },
+    { l: '평소처럼 "다녀와"만 한다', r: '서연은 엘리베이터에서 처음으로 숨을 길게 쉬었다.', fx: { exam: 5, stress: { dau: -8, mom: 7, dad: 7 } } } ] },
+  9: { t: '인사 발표', promo: 1, b: '사내 게시판에 명단이 올라왔다. 클릭하기 전에 물을 마시고, 물을 마신 뒤에도 클릭하지 못했다.', c: [
+    { l: '명단을 연다', r: '', fx: {} } ] },
+  10: { t: '원서와 등록금', b: '대학은 아이가 가고 등록금은 집안이 간다.', c: [
+    { l: '점수에 맞춰 간판을 고른다', r: '서연은 학과 이름을 세 번 읽었다. 뭐 하는 곳인지는 입학하면 알게 된다.', fx: { cash: -120, repute: 4, stress: { dau: 9 }, hurt: { dau: 9 } } },
+    { l: '하고 싶은 걸 묻는다', r: '대답까지 4분이 걸렸다. 아무도 재촉하지 않았다.', fx: { cash: -120, repute: -2, stress: { dau: -12, mom: 6, dad: 6 }, hurt: { dau: -10 }, mem: '1월, "하고 싶은 게 뭐야"라는 질문에 서연은 4분 동안 대답하지 못했다. 다들 기다렸다.' } } ] },
+  11: { t: '졸업식', b: '꽃다발 가격은 오늘만 세 배다. 추억에는 성수기 요금이 붙는다.', c: [
+    { l: '가장 큰 꽃다발을 산다 (-9만)', r: '사진 속에서 서연의 얼굴은 꽃에 가려져 있다.', fx: { cash: -9, repute: 2, stress: { dau: 2 } } },
+    { l: '짜장면을 먹으러 간다 (-5만)', r: '정호가 자기 졸업식 얘기를 했다. 이번에는 아무도 끊지 않았다.', fx: { cash: -5, bond: 12, stress: { dad: -8, dau: -6, son: -4 }, mem: '2월, 졸업식이 끝나고 짜장면을 먹었다. 아버지의 옛날얘기를 처음으로 끝까지 들었다.' } } ] }
+};
+
+G.NEIGHBOR = [
+  '1203호가 거실 바닥을 대리석으로 바꿨어요. 넘어지면 큰일이겠어요^^',
+  '별일 아닌데요, 저희 애가 이번에 전교 2등을 해서 좀 속상하네요ㅠ',
+  '혹시 수입차 센터 친절한 데 아시는 분? 두 대째라 고민이네요',
+  '유학 보내면 집이 너무 넓지 않을까요? 다들 어떠세요?',
+  '저희는 학원 안 보내요~ (과외 네 개)',
+  '남편이 임원이 되더니 얼굴 보기가 힘드네요 ㅎㅎ 부러워요 다들',
+  '비싼 건 아니고요, 그냥 선물 받은 거예요. 가방 어디 둘지 모르겠네',
+  '집값 얘기는 민감하니까 하지 말아요. 그런데 어제 얼마에 팔린 줄 아세요?',
+  '애들은 건강하기만 하면 되죠^^ (의대 합격 현수막 사진)',
+  '하와이는 이제 한국 같아서 별로더라고요',
+  '저희 집은 정말 평범해요. 다들 이 정도는 하시잖아요?'
+];
+
+G.DINNERS = [
+  '김치찌개. 정호가 두 그릇을 먹었다.',
+  '계란말이 마지막 한 조각을 서로 미루다 식었다.',
+  '민준이 학교에서 배운 노래를 불렀다. 가사는 절반만 맞았다.',
+  '서연이 휴대폰을 뒤집어 놓고 먹었다.',
+  '반찬은 셋뿐이었다. 아무도 세지 않았다.',
+  '별 얘기 없이 텔레비전을 보며 먹었다. 같은 장면에서 웃었다.'
+];
+</script>
+<script>
+/* 남들만큼 — 규칙과 시뮬레이션 (화면과 무관) */
+(function () {
+  const W = 14, H = 10;
+  const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+  const rnd = () => Math.random();
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  G.W = W; G.H = H; G.clamp = clamp; G.pick = pick;
+
+  /* ---------- 받침에 맞는 조사 ---------- */
+  G.josa = s => s.replace(/(.)(은\(는\)|이\(가\)|을\(를\)|과\(와\))/g, (_, ch, j) => {
+    const c = ch.charCodeAt(0) - 0xac00, has = c >= 0 && c < 11172 && c % 28 > 0;
+    return ch + { '은(는)': has ? '은' : '는', '이(가)': has ? '이' : '가', '을(를)': has ? '을' : '를', '과(와)': has ? '과' : '와' }[j];
+  });
+
+  /* ---------- 집 구조 ---------- */
+  // 벽: h[y][x] = (x,y-1)|(x,y) 사이, v[x][y] = (x-1,y)|(x,y) 사이
+  const wallH = new Set(), wallV = new Set();
+  for (let x = 0; x < 14; x++) if (![3, 6, 12].includes(x)) wallH.add(x + ',4');
+  for (let y = 0; y < 4; y++) { wallV.add('5,' + y); wallV.add('9,' + y); }
+  for (let x = 11; x < 14; x++) wallH.add(x + ',7');
+  for (const y of [7, 9]) wallV.add('11,' + y);
+  for (let x = 0; x < 8; x++) if (x !== 4) wallH.add(x + ',9');
+  wallV.add('8,9');
+  G.wallH = wallH; G.wallV = wallV;
+  G.DOOR = [9, 9];
+
+  G.furniture = S => {
+    const f = [
+      { k: 'bed2', x: 0, y: 0, w: 2, d: 2 }, { k: 'closet', x: 4, y: 0, w: 1, d: 1 },
+      { k: 'bed', x: 5, y: 0, w: 1, d: 2, c: '#a591cf' }, { k: 'desk', x: 8, y: 0, w: 1, d: 1 },
+      { k: 'desk', x: 9, y: 0, w: 1, d: 1 }, { k: 'bed', x: 13, y: 0, w: 1, d: 2, c: '#f0c65a' },
+      { k: 'sofa', x: 0, y: 5, w: 1, d: 1 }, { k: 'sofa', x: 0, y: 6, w: 1, d: 1 }, { k: 'sofa', x: 0, y: 7, w: 1, d: 1 },
+      { k: 'tv', x: 6, y: 6, w: 1, d: 1 },
+      { k: 'table', x: 9, y: 5, w: 2, d: 1 },
+      { k: 'fridge', x: 13, y: 4, w: 1, d: 1 }, { k: 'sink', x: 13, y: 5, w: 1, d: 1 }, { k: 'stove', x: 13, y: 6, w: 1, d: 1 },
+      { k: 'toilet', x: 13, y: 8, w: 1, d: 1 }, { k: 'basin', x: 13, y: 7, w: 1, d: 1 },
+      { k: 'washer', x: 7, y: 9, w: 1, d: 1 }, { k: 'plant', x: 0, y: 9, w: 1, d: 1 }, { k: 'shoes', x: 8, y: 9, w: 1, d: 1 }
+    ];
+    if (S.goods.massage) f.push({ k: 'massage', x: 2, y: 8, w: 1, d: 1 });
+    if (S.goods.styler) f.push({ k: 'styler', x: 4, y: 1, w: 1, d: 1 });
+    if (S.goods.bag) f.push({ k: 'bag', x: 7, y: 5, w: 1, d: 1 });
+    return f;
+  };
+
+  G.ACTS = {
+    sleep: { label: '잔다', spots: { dad: [[0, 1]], mom: [[1, 0]], dau: [[5, 0]], son: [[13, 0]] }, dur: 3, rate: { sleep: 12 }, stress: -0.6 },
+    eat: { label: '밥을 먹는다', spots: [[9, 4], [10, 4], [9, 6], [10, 6]], dur: 0.6, rate: { food: 85 } },
+    dinner: { label: '함께 저녁을 먹는다', spots: { dad: [[9, 4]], mom: [[10, 4]], dau: [[9, 6]], son: [[10, 6]] }, dur: 1.1, rate: { food: 60 } },
+    sofa: { label: '소파에 앉아 있다', spots: [[0, 5], [0, 6], [0, 7]], dur: 1.2, rate: { sleep: 1 }, stress: -0.6 },
+    study: { label: '공부한다', spots: { dau: [[8, 1]], son: [[9, 1]] }, dur: 1.5, rate: { solo: 5 }, stress: 1.4, grade: 1.2 },
+    toilet: { label: '화장실에 오래 있다', spots: [[13, 8]], dur: 0.7, rate: { solo: 48 }, stress: -1.2 },
+    veranda: { label: '베란다에 서 있다', spots: [[2, 9]], dur: 0.9, rate: { solo: 38 }, stress: -1.5 },
+    phone: { label: '방에서 휴대폰을 본다', spots: { dad: [[0, 1]], mom: [[1, 1]], dau: [[5, 1]], son: [[13, 1]] }, dur: 0.9, rate: { solo: 14 }, stress: -0.3 },
+    dishes: { label: '집안일을 한다', spots: [[12, 5]], dur: 0.8, rate: { sleep: -4 }, stress: 3 },
+    massage: { label: '안마의자에 누워 있다', spots: [[2, 8]], dur: 0.9, rate: { solo: 12, sleep: 4 }, stress: -5 },
+    fridge: { label: '냉장고 앞에 서 있다', spots: [[12, 4]], dur: 0.4, rate: { food: 40 } }
+  };
+
+  /* ---------- 상태 ---------- */
+  G.newGame = () => {
+    const S = {
+      v: 1, month: 0, phase: 'event', hour: 6.5, cash: 1200, loan: 32000, rate: 4.5, tier: 1, car: 0, goods: {},
+      drift: 0, repute: 0, glow: 0, ap: 3, promo: 0, title: '차장', dishes: 1, sel: 'mom', plan: {}, people: {}, rel: {},
+      log: [], mem: [], queue: [], silent: 0, silentUntil: 0, said: null, bubbles: {}, exam: 0, result: null,
+      ledger: [], season: [], moves: 0, dinnerDone: false, flags: {}, breaks: 0, wakes: 0, annN: 0
+    };
+    const st = { dad: 34, mom: 38, dau: 40, son: 18 };
+    for (const id of G.IDS) S.people[id] = {
+      id, x: 0, y: 0, path: [], away: null, act: null, segs: [], need: { sleep: 65, food: 60, bond: 48, solo: 45 },
+      stress: st[id], mood: null, hurt: { dad: 5, mom: 14, dau: 16, son: 4 }[id], grade: id === 'dau' ? 55 : id === 'son' ? 50 : null, heard: 0
+    };
+    S.rel = { 'dad-mom': 52, 'dad-dau': 32, 'dad-son': 48, 'dau-mom': 44, 'mom-son': 62, 'dau-son': 46 };
+    G.S = S; G.placeAtBed();
+    G.say('관리사무소에서 알려드립니다. 101동에 네 식구가 살고 있습니다. 그들이 바라는 것은 많지 않습니다. 남들만큼입니다.');
+    G.say('남들이 얼마큼인지는 아직 집계 중입니다.');
+    return S;
+  };
+
+  G.rkey = (a, b) => [a, b].sort().join('-');
+  G.rel = (a, b) => G.S.rel[G.rkey(a, b)];
+  G.addRel = (a, b, n) => { const k = G.rkey(a, b); G.S.rel[k] = clamp(G.S.rel[k] + n); };
+  G.isKid = id => id === 'dau' || id === 'son';
+  G.pairType = (a, b) => G.isKid(a) ? (G.isKid(b) ? 'sib' : 'cp') : (G.isKid(b) ? 'pc' : 'ss');
+  G.isWeekend = () => G.S.month % 3 === 2;
+  G.mlabel = () => G.MONTHS[G.S.month];
+
+  G.log = (k, t, extra) => {
+    const S = G.S;
+    S.log.push(Object.assign({ k, t, m: S.month, h: S.phase === 'day' ? S.hour : null }, extra));
+    if (S.log.length > 90) S.log.shift();
+  };
+  G.say = t => {
+    const S = G.S;
+    if (S.phase === 'day' && S.hour < S.silentUntil) return;
+    S.ann = G.josa(t); S.annN++; G.log('ann', S.ann);
+  };
+  G.remember = (t, key) => {
+    const S = G.S; key = key || t;
+    if (S.mem.some(m => m.key === key)) return;
+    S.mem.push({ key, t: G.josa(t), m: S.month });
+  };
+
+  /* ---------- 체면: 상대평가 ---------- */
+  G.level = () => {
+    const S = G.S; let v = G.TIERS[S.tier].house + G.CARS[S.car].lv + S.people.dau.grade * 0.25 + (S.title === '부장' ? 16 : 8) + S.repute;
+    for (const g in S.goods) v += G.GOODS[g].lv;
+    return Math.round(v);
+  };
+  G.avg = () => Math.round(G.TIERS[G.S.tier].avg + G.S.drift);
+  G.face = () => {
+    const S = G.S;
+    if (S.glow > 0) return 96; if (S.glow < 0) return 8;
+    return clamp(50 + (G.level() - G.avg()) * 1.5);
+  };
+  G.need = (p, k) => {
+    if (k === 'money') return clamp(G.S.cash / 24);
+    if (k === 'face') return p.mood && p.mood.key === 'letgo' ? 100 : G.face();
+    return p.need[k];
+  };
+
+  /* ---------- 스트레스, 붕괴와 각성 ---------- */
+  G.addStress = (id, n) => {
+    const p = G.S.people[id];
+    if (n > 0 && p.mood) n *= p.mood.wake ? 0.45 : 0.5;
+    p.stress = clamp(p.stress + n);
+    if (p.stress >= 100) { if (p.mood) p.stress = 96; else G.trial(id); }
+  };
+  // 성적은 위로 갈수록 오르기 어렵다
+  G.addGrade = (p, n) => { p.grade = clamp(p.grade + (n > 0 ? n * (1.25 - p.grade / 100) : n)); };
+  G.trial = (id, force) => {
+    const S = G.S, p = S.people[id], c = G.CAST[id];
+    const wakeChance = 0.12 + p.need.bond / 400 + S.mem.length * 0.012;
+    if (force ? force in G.WAKES : rnd() < wakeChance) {
+      const keys = G.isKid(id) ? ['letgo'] : id === 'dad' ? ['letgo', 'leave', 'sorry'] : ['letgo', 'leave', 'sorry'];
+      const key = force || pick(keys), w = G.WAKES[key];
+      p.mood = { key, left: 2, wake: 1 }; p.stress = 30; S.wakes++;
+      if (key === 'leave') { S.ap++; S.promo -= 2; }
+      if (key === 'sorry') for (const o of G.IDS) if (o !== id) { S.people[o].hurt *= 0.5; G.addRel(id, o, 12); }
+      G.remember(`${G.mlabel()}, ${c.name}은(는) 마침내 "${w.quote.replace(/"/g, '')}"라고 말했다.`);
+      S.queue.push({ kind: 'wake', id, t: w.name, q: w.quote, b: w.desc });
+      G.log('sys', `${c.name} 각성: ${w.name}`);
+      return;
+    }
+    const key = force || pick(Object.keys(G.BREAKS).filter(k => G.BREAKS[k].who.includes(id) && !(k === 'loan' && (S.car === 2 || S.flags.loaned))));
+    const b = G.BREAKS[key];
+    p.mood = { key, left: 3 }; p.stress = 42; S.breaks++;
+    if (key === 'loan') { S.loan += 6000; S.car = Math.min(2, S.car + 1); S.flags.loaned = 1; }
+    S.queue.push({ kind: 'break', id, t: b.name, q: b.quote, b: b.desc });
+    G.log('sys', `${c.name} 붕괴: ${b.name}`);
+    G.say(b.ann.replace('{n}', c.name));
+  };
+
+  /* ---------- 효과 적용 ---------- */
+  G.applyFx = fx => {
+    const S = G.S;
+    if (fx.cash) G.money(fx.cash, '이달의 사건');
+    if (fx.repute) S.repute += fx.repute;
+    if (fx.rate) S.rate += fx.rate;
+    if (fx.exam) S.exam += fx.exam;
+    for (const id of G.IDS) {
+      const p = S.people[id];
+      if (fx.bond) p.need.bond = clamp(p.need.bond + fx.bond);
+      if (fx.sleep) p.need.sleep = clamp(p.need.sleep + fx.sleep);
+      if (fx.hurt && fx.hurt[id]) p.hurt = clamp(p.hurt + fx.hurt[id]);
+      if (fx.grade && fx.grade[id]) p.grade = clamp(p.grade + fx.grade[id]);
+      if (fx.stress && fx.stress[id]) G.addStress(id, fx.stress[id]);
+    }
+    if (fx.mem) G.remember(fx.mem);
+  };
+  G.money = (n, why) => { G.S.cash += n; G.S.ledger.push([why, n]); };
+
+  G.chooseEvent = i => {
+    const S = G.S, e = G.EVENTS[S.month], c = e.c[i];
+    let r = c.r; G.applyFx(c.fx);
+    if (e.exam) {
+      const d = S.people.dau, score = d.grade + S.exam - Math.max(0, d.stress - 55) * 0.35 + (rnd() * 10 - 5);
+      S.result = score >= 80 ? '상위권 대학' : score >= 60 ? '수도권 대학' : score >= 36 ? '점수에 맞춘 대학' : '재수';
+      r += `\n\n결과: ${S.result}.`;
+      if (S.result === '상위권 대학') S.repute += 10; else if (S.result === '재수') S.repute -= 6;
+      G.say(S.result === '상위권 대학' ? '101동 박서연 학생의 합격을 축하드립니다. 모두가 울었습니다. 이유는 각자 달랐습니다.'
+        : S.result === '재수' ? '시험이 끝났습니다. 내년 시험까지 363일 남았습니다.' : '시험이 끝났습니다. 12년이 하루로 채점되었습니다. 이의 신청 기간은 짧습니다.');
+    }
+    if (e.promo) {
+      if (S.promo >= 11) {
+        S.title = '부장'; G.addStress('dad', -10); r = '명단에 이름이 있었다. 정호는 화면을 캡처했다. 보낼 곳을 한참 고르다가 가족 단톡방에 올렸다. 민준이 "ㅊㅋ"라고 답했다. 월급이 60만 원 올랐다.';
+        G.say('박정호 님이 부장이 되셨습니다. 그는 마침내 자기 방을 얻었습니다. 회사에.');
+      } else {
+        G.addStress('dad', 14); r = '이름이 없었다. 세 번 새로고침했다. 정호는 집에 와서 "회사야 뭐, 똑같지"라고 말했다. 이번에는 사실이었다.';
+        G.say('승진자 명단에 없는 분들께 알려드립니다. 내년에도 게시판은 정상 운영됩니다.');
+      }
+    }
+    S.queue.push({ kind: 'result', t: e.t, b: r });
+    G.log('sys', `${e.t}: ${c.l}`);
+    S.phase = 'plan'; G.initPlan();
+  };
+
+  G.initPlan = () => {
+    const S = G.S, set = G.isWeekend() ? 'end' : 'week';
+    for (const id of G.IDS) if (!G.PLANS[set][id][S.plan[id]])
+      S.plan[id] = { week: { dad: 'over', mom: 'home', dau: 'acad', son: 'acad' }, end: { dad: 'home', mom: 'home', dau: 'acad', son: 'home' } }[set][id];
+    S.ap = 3 + G.IDS.filter(i => S.people[i].mood && S.people[i].mood.key === 'leave').length;
+    S.hour = 6.5; G.placeAtBed();
+  };
+  G.planOf = id => G.PLANS[G.isWeekend() ? 'end' : 'week'][id][G.S.plan[id]];
+
+  /* ---------- 하루 ---------- */
+  G.placeAtBed = () => {
+    for (const id of G.IDS) {
+      const p = G.S.people[id], s = G.ACTS.sleep.spots[id][0];
+      p.x = s[0]; p.y = s[1]; p.path = []; p.away = null; p.act = { k: 'sleep', spot: s, on: true, left: 9 };
+    }
+  };
+  G.startDay = () => {
+    const S = G.S; S.phase = 'day'; S.hour = 6.5; S.dinnerDone = false; S.silentUntil = 0; S.nextChat = 7.2; S.bubbles = {};
+    G.placeAtBed();
+    const leave = { dad: 7.5, mom: 8.3, dau: 7.3, son: 8.2 };
+    for (const id of G.IDS) {
+      const p = S.people[id], o = G.planOf(id);
+      p.pickup = null;
+      if (G.isWeekend()) p.segs = o.end ? [{ from: 9.5, to: o.end, label: o.label }] : [];
+      else p.segs = [{ from: leave[id], to: o.end, label: o.end > 19 ? (o.label) : (G.isKid(id) ? '학교' : '회사'), work: 1 }];
+      p.act.left = G.isWeekend() ? 1.5 + rnd() * 1.5 : 0.1 + rnd() * 0.3;
+    }
+    if (G.isWeekend() && G.IDS.every(i => S.plan[i] === 'trip')) S.flags.trip = 1; else S.flags.trip = 0;
+  };
+
+  const blockedSet = () => { const b = new Set(); for (const f of G.furniture(G.S)) for (let i = 0; i < f.w; i++) for (let j = 0; j < f.d; j++) b.add((f.x + i) + ',' + (f.y + j)); return b; };
+  G.findPath = (sx, sy, tx, ty) => {
+    sx = Math.round(sx); sy = Math.round(sy);
+    if (sx === tx && sy === ty) return [];
+    const b = blockedSet(), prev = { [sx + ',' + sy]: null }, q = [[sx, sy]];
+    while (q.length) {
+      const [x, y] = q.shift();
+      if (x === tx && y === ty) { const out = []; let k = x + ',' + y; while (prev[k]) { out.unshift(k.split(',').map(Number)); k = prev[k]; } return out; }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || k in prev) continue;
+        if (dy === 1 && wallH.has(x + ',' + ny) || dy === -1 && wallH.has(x + ',' + y)) continue;
+        if (dx === 1 && wallV.has(nx + ',' + y) || dx === -1 && wallV.has(x + ',' + y)) continue;
+        // 가구 칸은 목적지이거나, 지금 가구 위에 있을 때만 지난다
+        if (b.has(k) && !(nx === tx && ny === ty) && !b.has(x + ',' + y)) continue;
+        prev[k] = x + ',' + y; q.push([nx, ny]);
+      }
+    }
+    return null;
+  };
+  const spotsOf = (k, id) => { const s = G.ACTS[k].spots; return Array.isArray(s) ? s : s[id] || []; };
+  const taken = (s, id) => G.IDS.some(o => o !== id && !G.S.people[o].away && G.S.people[o].act && G.S.people[o].act.spot && G.S.people[o].act.spot[0] === s[0] && G.S.people[o].act.spot[1] === s[1]);
+  G.canAct = (id, k) => {
+    const S = G.S;
+    if (k === 'massage' && !S.goods.massage) return false;
+    if (k === 'dishes' && S.dishes < 0.5) return false;
+    return spotsOf(k, id).some(s => !taken(s, id));
+  };
+  G.setAct = (id, k, manual) => {
+    const p = G.S.people[id]; if (p.away || !G.canAct(id, k)) return false;
+    const spot = spotsOf(k, id).find(s => !taken(s, id)), path = G.findPath(p.x, p.y, spot[0], spot[1]);
+    if (!path) return false;
+    p.path = path; p.act = { k, spot, left: G.ACTS[k].dur, manual: !!manual }; return true;
+  };
+  G.command = (id, k) => {
+    const p = G.S.people[id];
+    if (p.away) return '지금 집에 없다.';
+    if (p.act && ['leave', 'dinner', 'talk', 'wait'].includes(p.act.k)) return '지금은 하던 일이 있다.';
+    if (p.mood && p.mood.key === 'door' && !['phone', 'sleep', 'study'].includes(k)) return '방문이 닫혀 있다.';
+    return G.setAct(id, k, true) ? '' : k === 'dishes' && G.S.dishes < 0.5 ? '할 집안일이 없다. 잠시뿐이다.' : '자리가 없다. 이 집은 늘 한 칸이 모자란다.';
+  };
+
+  G.choose = id => {
+    const S = G.S, p = S.people[id], n = p.need, h = S.hour, sc = {};
+    if (p.mood && p.mood.key === 'door') { G.setAct(id, h > 23.6 && n.food < 60 ? 'fridge' : h > 22.8 ? 'sleep' : 'phone') || G.setAct(id, 'phone'); return; }
+    sc.sleep = h > (id === 'son' ? 21.8 : 23.2) ? 220 : n.sleep < 22 ? 60 : 0;
+    sc.eat = n.food < 68 ? (100 - n.food) * 1.15 : 0;
+    sc.sofa = (100 - n.bond) * 0.65 + 12;
+    sc.toilet = n.solo < 65 ? (100 - n.solo) * 0.85 : 0;
+    sc.veranda = G.isKid(id) ? 0 : (100 - n.solo) * 0.75;
+    sc.phone = (100 - n.solo) * 0.5 + (id === 'dau' ? 22 : 6);
+    if (G.isKid(id)) sc.study = id === 'dau' ? 42 : 24;
+    sc.dishes = S.dishes >= 0.5 ? S.dishes * 26 * G.CAST[id].chore : 0;
+    if (S.goods.massage) sc.massage = p.stress * 0.7;
+    const list = Object.keys(sc).filter(k => sc[k] > 0).map(k => [k, sc[k] + rnd() * 18]).sort((a, b) => b[1] - a[1]);
+    for (const [k] of list) if (G.setAct(id, k)) return;
+    G.setAct(id, 'phone');
+  };
+
+  G.bubble = (id, t, inner, knows) => {
+    const S = G.S; S.bubbles[id] = { t, until: S.hour + 0.55 };
+    S.said = { id, t: G.josa(t), inner: knows ? G.josa(inner) : '???', n: S.saidN = (S.saidN || 0) + 1 };
+    G.log('talk', S.said.t, { id, inner: S.said.inner });
+  };
+
+  /* 상호작용 */
+  G.talksFor = (a, b) => G.TALKS.filter(t => t.type === G.pairType(a, b));
+  G.canTalk = (a, b) => {
+    const S = G.S, A = S.people[a], B = S.people[b];
+    if (S.phase !== 'day') return '하루가 시작된 뒤에 말을 걸 수 있다.';
+    if (S.ap < 1) return '오늘 저녁 시간을 다 썼다.';
+    if (A.away) return `${G.CAST[a].name}은(는) 집에 없다.`;
+    if (B.away) return `${G.CAST[b].name}은(는) 집에 없다.`;
+    for (const p of [A, B]) {
+      if (p.mood && p.mood.key === 'door') return `${G.CAST[p.id].name}의 방문이 닫혀 있다.`;
+      if (p.act && p.act.k === 'sleep') return `${G.CAST[p.id].name}은(는) 자고 있다.`;
+      if (p.act && ['leave', 'dinner', 'talk', 'wait'].includes(p.act.k)) return `${G.CAST[p.id].name}은(는) 지금 바쁘다.`;
+    }
+    return '';
+  };
+  G.startTalk = (a, b, tid) => {
+    const S = G.S, err = G.canTalk(a, b); if (err) return G.josa(err);
+    const A = S.people[a], B = S.people[b];
+    B.path = []; B.x = Math.round(B.x); B.y = Math.round(B.y);
+    let best = null;
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const x = B.x + dx, y = B.y + dy; if (x < 0 || y < 0 || x >= W || y >= H || blockedSet().has(x + ',' + y)) continue;
+      const near = G.findPath(x, y, B.x, B.y); if (!near || near.length > 1) continue;
+      const p = G.findPath(A.x, A.y, x, y); if (p && (!best || p.length < best.length)) best = p;
+    }
+    if (!best) return '다가갈 자리가 없다.';
+    S.ap--; A.path = best;
+    A.act = { k: 'talk', b, tid, spot: null, left: 0.5 }; B.act = { k: 'wait', spot: [B.x, B.y], left: 2.5 };
+    return '';
+  };
+  G.doTalk = (a, b, tid) => {
+    const S = G.S, A = S.people[a], B = S.people[b], t = G.TALKS.find(x => x.id === tid), knows = G.rel(a, b) >= 50;
+    const nm = s => s.replace(/{m}/g, G.mlabel()).replace(/{a}/g, G.CAST[a].name).replace(/{b}/g, G.CAST[b].name);
+    if (t.sorry) {
+      const ok = rnd() < 0.12 + (100 - A.stress) / 260 + G.rel(a, b) / 400;
+      if (ok) {
+        G.bubble(a, '그때 그 말, 미안했다.', '이 말을 하는 데 몇 년이 걸렸다.', true);
+        B.hurt *= 0.35; B.need.bond = clamp(B.need.bond + 30); G.addRel(a, b, 18); G.addStress(b, -22); G.addStress(a, -14);
+        S.silentUntil = S.hour + 1; S.silent++;
+        G.remember(nm('{m}, {a}이(가) {b}에게 미안하다고 했다. {b}은(는) 못 들은 척했다. 그리고 전부 기억했다.'));
+        G.log('quiet', '(방송 없음)');
+      } else {
+        G.bubble(a, '…밥 먹자.', '미안하다.', knows); G.addRel(a, b, 2); G.addStress(a, 3);
+        G.log('sys', '미안하다는 말이 목까지 올라왔다가 내려갔다.');
+      }
+      return;
+    }
+    G.bubble(a, t.line, t.inner, knows);
+    S.bubbles[b] = { t: t.reply, until: S.hour + 0.9 };
+    G.log('talk', t.reply, { id: b, inner: knows ? t.rinner : '???' });
+    if (t.cash) G.money(t.cash, t.cash > 0 ? '새는 돈 막음' : '용돈');
+    if (t.grade && B.grade != null) G.addGrade(B, t.grade);
+    if (t.hurt) B.hurt = clamp(B.hurt + t.hurt);
+    if (t.hurtSelf) A.hurt = clamp(A.hurt + t.hurtSelf);
+    if (t.heard) { B.heard++; if (!S.flags.g4u) { S.flags.g4u = 1; G.say('방금 사용하신 말씀은 효과가 확실합니다. 부작용은 20년 뒤 개별 안내드리겠습니다.'); } }
+    if (t.need) for (const k in t.need) B.need[k] = clamp(B.need[k] + t.need[k]);
+    if (t.need && t.need.bond) A.need.bond = clamp(A.need.bond + t.need.bond * 0.6);
+    if (t.sneed) for (const k in t.sneed) A.need[k] = clamp(A.need[k] + t.sneed[k]);
+    if (t.rel) G.addRel(a, b, t.rel);
+    if (t.mem) G.remember(nm(t.mem), t.id + a + b);
+    if (t.sstress) G.addStress(a, t.sstress);
+    if (t.tstress) G.addStress(b, t.tstress);
+  };
+  /* 학원에 있는 아이를 데리러 가기 */
+  G.canPickup = (a, b) => {
+    const S = G.S, A = S.people[a], B = S.people[b];
+    return S.phase === 'day' && !G.isKid(a) && G.isKid(b) && S.ap > 0 && !A.away && B.away && !B.pickup && S.hour > 18 && S.hour < B.away.to - 0.6 && !(A.act && ['leave', 'dinner', 'talk', 'wait'].includes(A.act.k));
+  };
+  G.pickup = (a, b) => {
+    const S = G.S; if (!G.canPickup(a, b)) return '지금은 갈 수 없다.';
+    const to = S.people[b].away.to; S.ap--; S.people[b].pickup = a;
+    S.people[a].segs.push({ from: S.hour, to: to + 0.05, label: '데리러 감', pick: b }); return '';
+  };
+
+  const autoChat = () => {
+    const S = G.S, home = G.IDS.filter(i => { const p = S.people[i]; return !p.away && p.act && !['sleep', 'dinner', 'talk', 'wait', 'leave', 'toilet'].includes(p.act.k) && !(p.mood && p.mood.key === 'door'); });
+    if (home.length < 2) return;
+    const a = pick(home), b = pick(home.filter(i => i !== a)), A = S.people[a];
+    if (A.mood && A.mood.key === 'kkondae') { G.bubble(a, pick(G.ADVICE), '아무도 안 듣는 걸 안다.', G.rel(a, b) >= 50); G.addStress(b, 4); return; }
+    if (A.mood && A.mood.key === 'compare') { G.bubble(a, `1203호… 아니, ${G.CAST[b].name}아.`, '이름을 틀린 건 나도 안다.', G.rel(a, b) >= 50); G.addStress(b, 4); S.people[b].hurt = clamp(S.people[b].hurt + 2); return; }
+    if (A.mood && A.mood.key === 'martyr') { G.bubble(a, '내가 누구 때문에 사는데.', '누가 고맙다고 한마디만 해 줬으면.', G.rel(a, b) >= 50); G.addStress(b, 3); return; }
+    // 대물림: 많이 들은 말은 스트레스가 높을 때 저절로 나온다
+    if (a === 'dau' && b === 'son' && A.heard >= 3 && A.stress > 50 && !S.flags.inherit) {
+      S.flags.inherit = 1; G.bubble('dau', '다 너 잘되라고 하는 말이야.', '방금 누가 말한 거지.', true); S.people.son.hurt += 8;
+      G.say('해당 문구가 다음 세대로 정상 상속되었습니다. 상속세는 없습니다.'); return;
+    }
+    const l = G.CHAT.filter(c => c[0] === a && (c[1] === '*' || c[1] === b) && c[2] !== S.flags.last && !(S.hour < 12 && c[2] === '밥 먹고 왔어.'));
+    if (l.length) { const c = pick(l); S.flags.last = c[2]; G.bubble(a, c[2], c[3], G.rel(a, b) >= 50); }
+  };
+
+  const finishSeg = (p, seg) => {
+    const S = G.S;
+    if (seg.pick) {
+      const kid = p.id && S.people[seg.pick]; G.addRel(p.id, seg.pick, 10); kid.hurt = clamp(kid.hurt - 8); G.addStress(seg.pick, -14); kid.need.bond = clamp(kid.need.bond + 24); p.need.bond = clamp(p.need.bond + 16);
+      G.remember(`${G.mlabel()}의 밤, ${G.CAST[p.id].name}이(가) 말없이 ${G.CAST[seg.pick].name}을(를) 데리러 왔다. 차 안은 따뜻했다.`, 'pick' + p.id + seg.pick);
+      return;
+    }
+    const o = G.planOf(p.id);
+    if (o.cash) G.money(o.cash, `${G.CAST[p.id].name} ${o.label}`);
+    if (o.promo) S.promo += o.promo;
+    if (o.repute) S.repute += o.repute;
+    if (o.grade) G.addGrade(p, o.grade);
+    if (o.need) for (const k in o.need) p.need[k] = clamp(p.need[k] + o.need[k]);
+    if (o.trip) {
+      if (S.flags.trip) {
+        p.need.bond = clamp(p.need.bond + 26); G.addStress(p.id, -8);
+        if (p.id === 'son') { G.money(-22, '가족 나들이'); G.remember(`${G.mlabel()}, 넷이서 김밥을 들고 공원에 갔다. 돗자리는 작았고, 그래서 붙어 앉았다.`); S.silent++; S.silentUntil = S.hour + 1; G.log('quiet', '(방송 없음)'); }
+      } else { p.need.bond = clamp(p.need.bond + 8); G.addStress(p.id, -4); }
+    }
+    if (p.id === 'son' && S.plan.son === 'play' && !S.flags.swing) { S.flags.swing = 1; G.say('어린이 놀이터 이용 현황을 알려드립니다. 어린이 한 명, 그네 두 개. 나머지 어린이는 학원에서 안전하게 보호 중입니다.'); }
+    if (o.stress) G.addStress(p.id, o.stress);
+    if (seg.work) G.addStress(p.id, 3);
+  };
+
+  G.tick = dt => {
+    const S = G.S; if (S.phase !== 'day' || S.queue.length) return;
+    S.hour += dt;
+    const face = G.face();
+    for (const id of G.IDS) {
+      const p = S.people[id], n = p.need;
+      n.sleep = clamp(n.sleep - 2.6 * dt); n.food = clamp(n.food - 5.2 * dt); n.bond = clamp(n.bond - 1.6 * dt); n.solo = clamp(n.solo - (p.away ? 1.6 : 2.4) * dt);
+      // 채워지지 않은 욕구가 스트레스가 된다
+      let s = 0.1;
+      for (const [k] of G.NEEDS) {
+        const v = k === 'face' && !(p.mood && p.mood.key === 'letgo') ? face : G.need(p, k), w = k === 'face' ? (G.isKid(id) ? 0.5 : 1) * (p.mood && p.mood.key === 'compare' ? 2 : 1) : k === 'money' ? (G.isKid(id) ? 0.2 : 1) : 1;
+        if (v < 14) s += 0.8 * w; else if (v < 34) s += 0.45 * w;
+      }
+      for (const o of G.IDS) if (o !== id && S.people[o].mood && S.people[o].mood.key === 'martyr') s += 0.45;
+      G.addStress(id, s * dt);
+      if (S.queue.length) return;
+
+      if (p.away) {
+        if (S.hour - dt < 12.5 && S.hour >= 12.5) n.food = clamp(n.food + 45);
+        if (S.hour >= p.away.to) { const seg = p.away; p.away = null; p.x = G.DOOR[0]; p.y = G.DOOR[1]; p.act = null; finishSeg(p, seg); if (S.queue.length) return; }
+        continue;
+      }
+      const seg = p.segs[0];
+      if (seg && S.hour >= seg.from && !(p.act && ['leave', 'talk', 'wait', 'dinner'].includes(p.act.k))) { p.act = { k: 'leave', spot: null }; p.path = G.findPath(p.x, p.y, G.DOOR[0], G.DOOR[1]) || []; }
+      // 이동
+      let go = 16 * dt;
+      while (go > 0 && p.path.length) {
+        const [tx, ty] = p.path[0], dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+        if (d <= go) { p.x = tx; p.y = ty; p.path.shift(); go -= d; } else { p.x += dx / d * go; p.y += dy / d * go; go = 0; }
+        p.dir = dx - dy >= 0 ? 1 : -1;
+      }
+      if (p.path.length) continue;
+      if (!p.act) { G.choose(id); continue; }
+      const a = p.act;
+      if (a.k === 'leave') { p.away = p.segs.shift(); p.act = null; continue; }
+      if (a.k === 'talk') {
+        if (!a.done) { a.done = 1; G.doTalk(id, a.b, a.tid); S.people[a.b].act = { k: 'wait', spot: [S.people[a.b].x, S.people[a.b].y], left: 0.5 }; if (S.queue.length) return; }
+        a.left -= dt; if (a.left <= 0) p.act = null; continue;
+      }
+      if (a.k === 'wait') { a.left -= dt; if (a.left <= 0) p.act = null; continue; }
+      const A = G.ACTS[a.k]; a.on = true; a.left -= dt;
+      for (const k in A.rate) n[k] = clamp(n[k] + A.rate[k] * dt);
+      if (A.stress) G.addStress(id, A.stress * dt);
+      if (A.grade) G.addGrade(p, A.grade * dt);
+      if (a.k === 'sofa') { const o = G.IDS.filter(i => i !== id && !S.people[i].away && S.people[i].act && S.people[i].act.k === 'sofa' && S.people[i].act.on); if (o.length) { n.bond = clamp(n.bond + 14 * dt); o.forEach(i => G.addRel(id, i, 0.8 * dt)); } else n.solo = clamp(n.solo + 6 * dt); }
+      if (a.left <= 0 && !(a.k === 'sleep' && (S.hour > 21.5))) {
+        if (a.k === 'eat') S.dishes += 0.6;
+        if (a.k === 'dishes') { S.dishes = Math.max(0, S.dishes - 1.6); p.hurt = clamp(p.hurt + (id === 'mom' && !a.manual ? 0.8 : 0)); if (id !== 'mom' && a.manual) { S.people.mom.hurt = clamp(S.people.mom.hurt - 2); G.addStress('mom', -4); } }
+        p.act = null;
+      }
+      if (S.queue.length) return;
+    }
+    // 네 식구가 모두 집에 있으면 함께 저녁을 먹는다
+    if (!S.dinnerDone && S.hour >= 19.1 && S.hour < 20.4 && G.IDS.every(i => { const p = S.people[i]; return !p.away && !(p.mood && p.mood.key === 'door') && !(p.act && ['talk', 'wait', 'leave'].includes(p.act.k)); })) {
+      S.dinnerDone = true; for (const i of G.IDS) S.people[i].act = null;
+      for (const i of G.IDS) G.setAct(i, 'dinner'); S.flags.din = 1;
+    }
+    if (S.flags.din && G.IDS.every(i => S.people[i].act && S.people[i].act.k === 'dinner' && S.people[i].act.on)) {
+      S.flags.din = 0; S.silent++; S.silentUntil = S.hour + 1.3; S.dishes += 1.5; S.said = null; S.bubbles = {};
+      for (const i of G.IDS) { S.people[i].need.bond = clamp(S.people[i].need.bond + 22); G.addStress(i, -5); for (const j of G.IDS) if (i < j) G.addRel(i, j, 3); }
+      const d = G.DINNERS[(S.silent + S.month) % G.DINNERS.length];
+      G.remember(`${G.mlabel()} 저녁, 넷이 다 있었다. ${d}`); G.log('quiet', '(방송 없음)');
+    }
+    if (S.hour >= S.nextChat) { S.nextChat = S.hour + 0.9 + rnd() * 1.1; if (S.hour >= S.silentUntil) autoChat(); }
+    for (const id in S.bubbles) if (S.bubbles[id].until < S.hour) delete S.bubbles[id];
+    if (S.queue.length) return;
+    if (S.hour >= 24.4) G.finishMonth();
+  };
+
+  /* ---------- 정산 ---------- */
+  G.finishMonth = () => {
+    const S = G.S; S.phase = 'settle'; S.bubbles = {}; S.said = null;
+    for (const id of G.IDS) {
+      const p = S.people[id], o = G.planOf(id), late = Math.max(0, (o.end || 18) - 19);
+      p.need.sleep = clamp(p.need.sleep + 58 - late * 7); p.need.food = clamp(p.need.food + 15); p.path = []; p.act = null; p.away = null; p.segs = [];
+      p.need.solo = clamp(p.need.solo + 10);
+      G.addStress(id, -3);
+    }
+    const mart = id => S.people[id].mood && S.people[id].mood.key === 'martyr' ? 1.35 : 1;
+    const rows = [
+      ['정호 월급', Math.round((S.title === '부장' ? 480 : 420) * mart('dad'))], ['수진 월급', Math.round(230 * mart('mom'))],
+      ['대출이자', -Math.round(S.loan * S.rate / 100 / 12)], ['생활비', -310], ['관리비', -[24, 28, 41][S.tier]]
+    ];
+    if (G.CARS[S.car].pay) rows.push(['자동차 할부', -G.CARS[S.car].pay]);
+    for (const r of rows) S.cash += r[1];
+    const all = rows.concat(S.ledger);
+    S.ledger = [];
+    let over = 0;
+    if (S.cash < 0) { over = -S.cash; S.loan += over + 100; S.cash = 100; G.addStress('dad', 7); G.addStress('mom', 7); }
+    S.season = S.season.concat(all);
+    S.settle = { rows: all, over, season: S.month % 3 === 2, face: Math.round(G.face()) };
+    if (S.settle.season) {
+      const m = {}; for (const [k, v] of S.season) { const kk = /월급|야근|대리|연장|부업|특근/.test(k) ? '벌어 온 돈' : /학원|독서실|특강|대비반/.test(k) ? '교육비' : k; m[kk] = (m[kk] || 0) + v; }
+      S.settle.sum = Object.entries(m); S.season = [];
+    }
+  };
+  G.nextMonth = () => {
+    const S = G.S;
+    if (S.month >= 11) { S.phase = 'end'; G.say('올해의 방송을 마칩니다. 두 장의 기록을 우편함에 넣어 두었습니다. 합산은 하지 않았습니다.'); return; }
+    S.month++; S.settle = null; S.drift += 1.7;
+    for (const id of G.IDS) {
+      const p = S.people[id];
+      if (p.mood && --p.mood.left <= 0) { G.log('sys', `${G.CAST[id].name}: ${(G.BREAKS[p.mood.key] || G.WAKES[p.mood.key]).name} 상태가 끝났다.`); p.mood = null; }
+      if (p.grade != null) p.grade = clamp(p.grade - 5); // 남들도 공부한다
+    }
+    if (S.goods.robot) S.dishes = Math.max(0, S.dishes - 1); else S.dishes = Math.min(3, S.dishes + 0.4);
+    if (S.glow) {
+      const up = S.glow > 0; S.glow = 0; const f = Math.round(G.face());
+      G.say(up ? `${G.TIERS[S.tier].floor}층 입주를 다시 한번 축하드립니다. 새 비교 대상은 "${G.TIERS[S.tier].group}"입니다. 현재 체면은 ${f}점입니다. 집은 그대로입니다.` : `수군거림이 끝났습니다. 새 이웃의 평균이 낮아 체면이 ${f}점으로 조정되었습니다. 가구는 하나도 바뀌지 않았습니다.`);
+      S.queue.push({ kind: up ? 'up' : 'down', t: up ? '비교 대상이 바뀌었습니다' : '비교 대상이 바뀌었습니다', b: up ? `${G.TIERS[S.tier].floor}층의 아침. 엘리베이터에서 만난 이웃이 물었다. "아, 새로 오셨구나. 전세세요?"\n\n우리 집 수준 ${G.level()}, 이웃 평균 ${G.avg()}. 체면 ${f}점.` : `한 달 동안 모두가 이유를 궁금해했다. 그다음 달에는 아무도 기억하지 못했다.\n\n우리 집 수준 ${G.level()}, 이웃 평균 ${G.avg()}. 체면 ${f}점.` });
+    }
+    G.log('chat', G.NEIGHBOR[(S.month - 1) % G.NEIGHBOR.length], { g: G.TIERS[S.tier].group });
+    const f = G.face();
+    if (!S.queue.length && f < 25 && S.month % 2) G.say('이웃 평균이 상승했습니다. 귀댁은 가만히 계셨으므로 자동으로 뒤처졌습니다.');
+    else if (S.month === 3) G.say('여름이 시작되었습니다. 남의 휴가 사진이 북상 중이니 창문과 화면을 닫아 주시기 바랍니다.');
+    else if (S.month === 9) G.say('겨울입니다. 외풍이 심한 세대는 문틈을, 마음이 시린 세대는 각자 알아서 막아 주시기 바랍니다.');
+    if (S.month === 6) { S.phase = 'holiday'; G.holidayStart(); } else S.phase = 'event';
+  };
+
+  /* ---------- 이사와 쇼핑 (계획 단계) ---------- */
+  G.moveCost = to => to > G.S.tier ? { loan: 9000 * (to - G.S.tier), cash: 350 } : { loan: -8000 * (G.S.tier - to), cash: 150 };
+  G.move = to => {
+    const S = G.S, c = G.moveCost(to);
+    if (S.phase !== 'plan' || to === S.tier || S.glow) return '이번 달에는 더 이사할 수 없다.';
+    if (S.cash < c.cash) return '이사 비용이 모자란다.';
+    const up = to > S.tier; G.money(-c.cash, '이사 비용'); S.loan += c.loan; S.tier = to; S.glow = up ? 1 : -1; S.moves++;
+    for (const id of G.IDS) G.addStress(id, up ? -12 : 7);
+    G.say(up ? `${G.TIERS[to].floor}층 입주를 축하합니다. 이제 이 집의 현관은 귀하의 것입니다. 나머지는 은행의 것입니다.` : `${G.TIERS[to].floor}층으로 이사하셨습니다. 이유를 묻는 주민이 많아 관리사무소가 대신 "개인 사정"이라고 안내했습니다.`);
+    return '';
+  };
+  G.buy = k => {
+    const S = G.S, g = G.GOODS[k];
+    if (S.phase !== 'plan') return '계획 단계에서만 살 수 있다.';
+    if (S.goods[k]) return '이미 있다.'; if (S.cash < g.price) return '돈이 모자란다.';
+    G.money(-g.price, g.name); S.goods[k] = 1; G.log('sys', `${g.name}을(를) 샀다. 이웃 평균은 다음 달에 따라온다.`.replace('을(를)', '')); return '';
+  };
+  G.buyCar = i => {
+    const S = G.S; if (S.phase !== 'plan' || i <= S.car) return '바꿀 수 없다.';
+    if (S.cash < 200) return '계약금 200만 원이 모자란다.';
+    G.money(-200, '자동차 계약금'); S.car = i; G.say('새 차가 등록되었습니다. 주차 칸은 그대로이니 문은 조심히 열어 주시기 바랍니다.'); return '';
+  };
+
+  /* ---------- 저장 ---------- */
+  G.save = slot => { try { localStorage.setItem('namdeul-' + slot, JSON.stringify(G.S)); return true; } catch (e) { return false; } };
+  G.peek = slot => { try { const s = JSON.parse(localStorage.getItem('namdeul-' + slot)); return s && s.v === 1 ? s : null; } catch (e) { return null; } };
+  G.load = slot => { const s = G.peek(slot); if (!s) return false; G.S = s; return true; };
+
+  /* ---------- 두 장의 기록 ---------- */
+  G.records = () => {
+    const S = G.S, P = S.people, won = n => { const a = Math.abs(Math.round(n)), e = Math.floor(a / 10000), m = a % 10000; return (n < 0 ? '-' : '') + (e ? e + '억 ' : '') + (m || !e ? m.toLocaleString() + '만' : '') + '원'; };
+    const price = [38000, 47000, 57500][S.tier], unsaid = [];
+    if (P.dau.hurt > 45) unsaid.push('서연은 독립할 집을 알아보고 있다. 조건은 하나, 본가에서 멀 것.');
+    else if (P.dau.hurt < 15) unsaid.push('서연은 별일 없이도 거실에 나와 앉는다.');
+    else unsaid.push('서연은 하고 싶은 말을 메모장에 적어 두었다. 아직 보내지 않았다.');
+    if (P.son.hurt > 30) unsaid.push('민준은 요즘 "네"라고만 대답한다. 다들 의젓해졌다고 한다.');
+    else unsaid.push('민준은 아직 묻지 않아도 하루를 얘기한다.');
+    if (P.mom.hurt > 30) unsaid.push('수진은 "괜찮아"를 셌다. 숫자는 말하지 않았다.');
+    else unsaid.push('수진은 올해 식은 밥을 덜 먹었다.');
+    if (P.dad.hurt > 20) unsaid.push('정호는 주차하고 나서 10분씩 차에 앉아 있다.');
+    if (P.dau.heard + P.son.heard) unsaid.push(`"다 너 잘되라고"라는 말이 ${P.dau.heard + P.son.heard}번 있었다. 말한 사람은 한두 번으로 기억한다.`);
+    return {
+      pub: [['주소', `101동 ${G.TIERS[S.tier].name}, ${G.TIERS[S.tier].view}`], ['순자산', won(price + S.cash - S.loan)], ['대출', won(S.loan)], ['자동차', G.CARS[S.car].name], ['가장의 직함', S.title], ['첫째', S.result || '미정'], ['둘째 성적', `상위 ${Math.max(1, Math.round(100 - P.son.grade))}%`], ['체면', `${Math.round(G.face())}점 (이웃 평균이 오르면 자동 하락)`]],
+      mem: S.mem, unsaid, silent: S.silent
+    };
+  };
+})();
+</script>
+<script>
+/* 남들만큼 — 추석 큰집 행사 (턴제) */
+(function () {
+  G.SEATS = ['큰아버지 옆', '고모 맞은편', '사촌 옆', '할머니 옆', '부엌'];
+  G.FOES = {
+    uncle: { name: '큰아버지', hp: 46, near: 0, dmg: [17, 23] },
+    aunt: { name: '고모', hp: 36, near: 1, dmg: [14, 20] },
+    cousin: { name: '사촌 지훈', hp: 24, near: 2, dmg: [10, 15] }
+  };
+  G.JABS = {
+    dad: ['너는 언제까지 차장이냐?', '차는 아직도 그거 타냐?', '네가 장남 노릇을 좀 했어야지.'],
+    mom: ['집에서 살림만 하는 것도 아닌데 얼굴이 왜 그래?', '애 성적은 엄마 하기 나름이라더라.', '전이 좀 짜다. 아니, 맛있다고.'],
+    dau: ['그래서 대학은 어디 쓰니?', '남자친구는 있고? 있으면 안 되고.', '여자애가 살이 좀 쪄야지. 아니, 빠져야 하나?'],
+    son: ['너는 반에서 몇 등이냐?', '누나보다는 잘해야지, 남자가.', '꿈이 유튜버? 허허. (안 웃음)']
+  };
+  G.COUSIN = { dad: '삼촌, 저 이번에 의대 붙었잖아요.', mom: '숙모, 전 원래 이런 거 안 먹어요. 식단 하거든요.', dau: '수능? 그거 그냥 하면 되던데.', son: '형 때는 이 나이에 미적분 했어.' };
+  G.CARDS = {
+    turn: { name: '화제 돌리기', cost: 1, txt: '이번 잔소리 피해 절반', say: '근데 요즘 감 값이 엄청 올랐대요.' },
+    laugh: { name: '웃어넘기기', cost: 1, txt: '표적은 피해 없음. 대신 속병(서운함)이 쌓인다', say: '하하하… 하하.' },
+    shield: { name: '대신 맞기', cost: 1, txt: '식탁에 앉은 부모가 아이 대신 맞는다', say: '애가 요즘 바빠서요. 제 탓입니다.' },
+    dish: { name: '설거지로 도피', cost: 1, txt: '표적과 부엌 사람이 자리를 바꾼다. 잔소리는 허공으로', say: '제가 할게요! 제가!' },
+    refute: { name: '정면 반박', cost: 2, txt: '잔소리 무효, 상대 기세 -26, 분위기 -20', say: '그건 저희가 알아서 하겠습니다.' },
+    envelope: { name: '봉투 꺼내기', cost: 1, txt: '-20만 원. 피해 절반, 분위기 +10', say: '이거 얼마 안 되는데요.' },
+    food: { name: '"이것 좀 드셔 보세요"', cost: 1, txt: '피해 -7, 분위기 +7, 상대 기세 -5', say: '입에 넣어 드리면 조용해지신다.' }
+  };
+  const deckInit = () => ['turn', 'turn', 'laugh', 'laugh', 'shield', 'shield', 'dish', 'dish', 'refute', 'refute', 'envelope', 'food', 'food'];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+  G.holidayStart = () => {
+    const S = G.S;
+    S.hol = { step: 'seat', turn: 1, max: 6, seat: ['dad', 'dau', 'son', null, 'mom'], mood: 60, foes: { uncle: 46, aunt: 36, cousin: 24 }, deck: shuffle(deckInit()), disc: [], hand: [], energy: 2, intent: null, used: [], log: ['수진은 도착하자마자 부엌에 고정되었습니다. 아무도 지시하지 않았습니다.'], taken: { dad: 0, mom: 0, dau: 0, son: 0 }, momSat: false, sel: null, fx: null };
+    G.say('추석입니다. 정체 구간은 고속도로 412킬로미터, 그리고 큰집 식탁 2미터입니다.');
+  };
+  G.holSwap = (a, b) => {
+    const H = G.S.hol, s = H.seat; if (H.step !== 'seat' || a === b) return '';
+    if ((a === 4 && !s[b]) || (b === 4 && !s[a])) return '부엌은 비울 수 없다. 음식은 저절로 되지 않는다. 다만 그 사실을 아는 사람이 적다.';
+    const was = s[4]; [s[a], s[b]] = [s[b], s[a]];
+    if (was === 'mom' && s[4] !== 'mom') hlog(`${G.CAST[s[4]].name}이(가) 고무장갑을 꼈다. 큰집이 3초간 조용해졌다.`);
+    return '';
+  };
+  const hlog = t => { const H = G.S.hol; H.log.push(G.josa(t)); if (H.log.length > 7) H.log.shift(); };
+  const seatOf = id => G.S.hol.seat.indexOf(id);
+
+  G.holBegin = () => {
+    const S = G.S, H = S.hol; H.step = 'fight';
+    if (H.seat[4] === 'dad') { H.mood -= 12; S.people.mom.hurt = G.clamp(S.people.mom.hurt - 14); hlog('큰아버지가 부엌의 정호를 보고 숟가락을 놓았다. 분위기 -12'); }
+    newTurn();
+  };
+  const newTurn = () => {
+    const H = G.S.hol;
+    H.energy = 2; H.used = []; H.fx = { mult: 1, flat: 0, cancel: false, laugh: false, shield: null };
+    H.disc = H.disc.concat(H.hand); H.hand = [];
+    while (H.hand.length < 4) { if (!H.deck.length) { H.deck = shuffle(H.disc); H.disc = []; } H.hand.push(H.deck.pop()); }
+    const alive = Object.keys(H.foes).filter(k => H.foes[k] > 0);
+    if (!alive.length) { H.intent = null; return; }
+    const foe = G.pick(alive), F = G.FOES[foe], seated = [0, 1, 2, 3].filter(i => H.seat[i]);
+    // 가까운 자리가 더 자주 표적이 된다
+    const t = Math.random() < 0.55 && H.seat[F.near] ? F.near : G.pick(seated), who = H.seat[t];
+    H.intent = { foe, target: who, dmg: ri(F.dmg[0], F.dmg[1]), line: foe === 'cousin' ? G.COUSIN[who] : G.pick(G.JABS[who]) };
+  };
+  G.holUsable = k => {
+    const H = G.S.hol, it = H.intent; if (!it || H.energy < G.CARDS[k].cost) return false;
+    if (k === 'shield') return G.isKid(it.target) && !H.fx.shield && ['dad', 'mom'].some(id => seatOf(id) < 4 && seatOf(id) >= 0);
+    if (k === 'dish') return seatOf(it.target) !== 4;
+    return true;
+  };
+  G.holPlay = i => {
+    const S = G.S, H = S.hol, k = H.hand[i], c = G.CARDS[k], fx = H.fx, it = H.intent;
+    if (!c || H.step !== 'fight' || !it) return '';
+    if (H.energy < c.cost) return '눈치가 모자란다.';
+    if (k === 'shield') {
+      if (!G.isKid(it.target)) return '아이가 표적일 때만 쓸 수 있다.';
+      const par = ['dad', 'mom'].filter(id => { const s = seatOf(id); return s >= 0 && s < 4; }).sort((a, b) => S.people[a].stress - S.people[b].stress)[0];
+      if (!par) return '식탁에 앉은 부모가 없다.'; fx.shield = par;
+    }
+    if (k === 'dish') {
+      const s = seatOf(it.target); if (s === 4) return '표적은 이미 부엌에 있다.';
+      const kit = H.seat[4]; H.seat[4] = it.target; H.seat[s] = kit; fx.cancel = true;
+      if (kit === 'mom') hlog('수진이 처음으로 자리에 앉았다.');
+    }
+    if (k === 'turn') fx.mult *= 0.5;
+    if (k === 'laugh') fx.laugh = true;
+    if (k === 'refute') { fx.cancel = true; H.foes[it.foe] = Math.max(0, H.foes[it.foe] - 26); H.mood -= 20; if (!H.foes[it.foe]) hlog(`${G.FOES[it.foe].name}이(가) 텔레비전을 보기 시작했다. 더는 말이 없다.`); }
+    if (k === 'envelope') { G.money(-20, '명절 봉투'); fx.mult *= 0.5; H.mood += 10; }
+    if (k === 'food') { fx.flat += 7; H.mood += 7; H.foes[it.foe] = Math.max(0, H.foes[it.foe] - 5); }
+    H.mood = G.clamp(H.mood); H.energy -= c.cost; H.hand.splice(i, 1); H.disc.push(k); H.used.push(k);
+    hlog(`${c.name}: "${c.say.replace(/"/g, '')}"`);
+    if (H.mood <= 0) finish(true);
+    return '';
+  };
+  const hit = (id, n) => { n = Math.max(0, Math.round(n)); G.S.hol.taken[id] += n; const p = G.S.people[id]; p.stress = Math.min(99, p.stress + n * 0.55); return n; };
+  G.holEnd = () => {
+    const S = G.S, H = S.hol, it = H.intent, fx = H.fx; if (H.step !== 'fight') return;
+    if (it) {
+      const nm = G.CAST[it.target].name;
+      if (fx.cancel) hlog(`${G.FOES[it.foe].name}의 말이 허공에서 멈췄다.`);
+      else {
+        const d = Math.max(0, it.dmg * fx.mult - fx.flat); let who = it.target;
+        if (fx.shield) { who = fx.shield; S.people[it.target].hurt = G.clamp(S.people[it.target].hurt - 8); G.addRel(who, it.target, 8); G.remember(`추석, ${G.CAST[who].name}이(가) ${nm} 대신 잔소리를 맞았다. ${nm}은(는) 고개를 들지 않았지만 다 들었다.`, 'shield' + who + it.target); }
+        if (fx.laugh && !fx.shield) { S.people[who].hurt = G.clamp(S.people[who].hurt + 7); hlog(`${nm}은(는) 웃었다. 피해 0, 속병 +1`); }
+        else hlog(`${G.CAST[who].name} 스트레스 +${hit(who, d)}`);
+        const s = seatOf(it.target);
+        for (const o of [s - 1, s + 1]) if (o >= 0 && o < 4 && H.seat[o] && H.seat[o] !== who) hlog(`옆자리 ${G.CAST[H.seat[o]].name}에게도 튀었다 +${hit(H.seat[o], d / 2)}`);
+      }
+    } else hlog('모두가 송편을 먹는다. 이상하게 평화롭다.');
+    const k = H.seat[4]; hit(k, 7);
+    if (k === 'mom') S.people.mom.hurt = G.clamp(S.people.mom.hurt + 3); else if (seatOf('mom') < 4) { H.momSat = true; }
+    if (H.seat[3]) { const g = H.seat[3]; S.people[g].stress = G.clamp(S.people[g].stress - 4); if (H.turn % 2 === 0) hlog(`할머니가 ${G.CAST[g].name}의 밥그릇에 말없이 갈비를 얹었다.`); }
+    H.mood = G.clamp(H.mood - 4);
+    if (H.mood <= 0) return finish(true);
+    if (H.turn >= H.max) return finish(false);
+    H.turn++; newTurn();
+  };
+  const finish = bust => {
+    const S = G.S, H = S.hol; H.step = 'done'; H.bust = bust;
+    if (bust) { S.repute -= 5; G.remember('추석, 밥상이 엎어졌다. 돌아오는 차 안에서 아무도 말이 없었는데, 휴게소에서 넷이 동시에 웃음이 터졌다.'); H.end = '고모가 울고 큰아버지가 일어섰다. 예정보다 네 시간 일찍 출발했다. 길은 하나도 막히지 않았다.'; }
+    else { S.repute += H.mood >= 50 ? 4 : 0; H.end = H.mood >= 50 ? '"우리 집안은 참 화목해." 큰아버지가 말했다. 화목의 비용은 각자 부담했다.' : '식탁은 끝까지 버텼다. 버틴 것은 식탁뿐이었다.'; }
+    if (H.momSat && !bust) { G.remember('추석, 수진이 처음으로 앉아서 따뜻한 밥을 먹었다. 십구 년 만이었다.'); S.people.mom.hurt = G.clamp(S.people.mom.hurt - 10); H.quiet = true; S.silent++; }
+    if (!H.quiet) G.say(bust ? '큰집에서 조기 귀가하신 세대가 있습니다. 부럽다는 민원이 접수되었습니다.' : '귀경길 정체가 풀리고 있습니다. 다른 것은 풀리지 않았습니다.');
+    else G.log('quiet', '(방송 없음)');
+  };
+  G.holLeave = () => {
+    const S = G.S; S.hol = null; S.phase = 'plan'; G.initPlan();
+    for (const id of G.IDS) if (S.people[id].stress >= 97) G.addStress(id, 5);
+  };
+})();
+</script>
+<script>
+/* 남들만큼 — 2.5D 고정 시점 집 그리기 */
+(function () {
+  const HW = 34, HH = 17, OX = 382, OY = 112, VW = 900, VH = 560;
+  let cv, c, hits = [];
+  const P = (x, y, z = 0) => [OX + (x - y) * HW, OY + (x + y) * HH - z];
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+  const poly = (pts, fill, stroke) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } };
+  const box = (x, y, w, d, h, col, z = 0) => {
+    poly([P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)], shade(col, 0.86));
+    poly([P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)], shade(col, 0.7));
+    poly([P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)], col);
+  };
+  const floorCol = (x, y) => {
+    if (y === 9 && x < 8) return (x + y) % 2 ? '#c9d2cf' : '#bfc9c6';
+    if (x >= 11 && y >= 7) return (x + y) % 2 ? '#cfe3e6' : '#bfd8dd';
+    if (y === 9) return (x + y) % 2 ? '#b8b2a6' : '#aea89c';
+    if (y < 4) return x < 5 ? '#dcb98a' : x < 9 ? '#d8b590' : '#dfbf8c';
+    return (x + y) % 2 ? '#e3c596' : '#dfc08f';
+  };
+  const FURN = {
+    bed2: f => { box(f.x + .05, f.y + .05, 1.9, 1.9, 9, '#8a6446'); box(f.x + .1, f.y + .12, 1.8, 1.8, 7, '#f4f1e8', 9); box(f.x + .1, f.y + .75, 1.8, 1.17, 3, '#7da08f', 15); box(f.x + .2, f.y + .18, .7, .4, 4, '#fffdf6', 16); box(f.x + 1.1, f.y + .18, .7, .4, 4, '#fffdf6', 16); },
+    bed: f => { box(f.x + .06, f.y + .05, .88, 1.9, 9, '#8a6446'); box(f.x + .1, f.y + .1, .8, 1.8, 6, '#f4f1e8', 9); box(f.x + .1, f.y + .75, .8, 1.15, 3, f.c, 14); box(f.x + .2, f.y + .16, .6, .4, 4, '#fffdf6', 15); },
+    closet: f => { box(f.x + .1, f.y + .05, .85, .8, 56, '#b98f62'); const a = P(f.x + .5, f.y + .85, 28); c.fillStyle = '#6f5033'; c.fillRect(a[0] - 3, a[1], 1.5, 8); c.fillRect(a[0] + 2, a[1], 1.5, 8); },
+    desk: f => { box(f.x + .08, f.y + .05, .84, .75, 20, '#a87b50'); box(f.x + .15, f.y + .1, .3, .3, 9, '#4d86a8', 20); box(f.x + .5, f.y + .12, .25, .25, 12, '#c96a4b', 20); box(f.x + .4, f.y + .5, .4, .2, 1.5, '#fffdf2', 20); },
+    sofa: f => { box(f.x + .05, f.y, .9, 1, 12, '#4f7f6b'); box(f.x + .05, f.y, .28, 1, 27, '#5b9079'); },
+    tv: f => { box(f.x + .45, f.y - .5, .4, 2, 9, '#8b6a4c'); box(f.x + .6, f.y - .35, .08, 1.7, 30, '#23292b', 9); poly([P(f.x + .6, f.y - .28, 13), P(f.x + .6, f.y + 1.28, 13), P(f.x + .6, f.y + 1.28, 36), P(f.x + .6, f.y - .28, 36)], 'rgba(120,190,220,.0)'); },
+    table: f => { for (const [a, b] of [[.15, .15], [1.75, .15], [.15, .75], [1.75, .75]]) box(f.x + a, f.y + b, .1, .1, 16, '#7d5a3a'); box(f.x + .02, f.y + .05, 1.96, .9, 4, '#b98355', 16); for (const [a, b, k] of [[.5, .35, '#d9573f'], [1, .5, '#f5f0e2'], [1.45, .4, '#6f9d5c']]) { const q = P(f.x + a, f.y + b, 21); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(q[0], q[1], 8, 4.5, 0, 0, 7); c.fill(); c.fillStyle = k; c.beginPath(); c.ellipse(q[0], q[1] - 1, 5.5, 3, 0, 0, 7); c.fill(); } },
+    fridge: f => { box(f.x + .15, f.y + .05, .8, .85, 52, '#dfe4e2'); const q = P(f.x + .3, f.y + .9, 34); c.fillStyle = '#c8372d'; c.fillRect(q[0], q[1], 5, 5); c.fillStyle = '#efc63f'; c.fillRect(q[0] + 9, q[1] + 8, 5, 6); },
+    sink: f => { box(f.x + .15, f.y, .82, 1, 21, '#e9e2d1'); box(f.x + .35, f.y + .25, .45, .5, 1, '#9fb0b3', 21); const S = G.S, n = Math.min(5, Math.round(S.dishes * 2)); for (let i = 0; i < n; i++) { const q = P(f.x + .5, f.y + .5, 24 + i * 3); c.fillStyle = i % 2 ? '#fff' : '#e8d9c0'; c.beginPath(); c.ellipse(q[0], q[1], 9 - i * .6, 4.5, 0, 0, 7); c.fill(); c.strokeStyle = '#b9ab94'; c.stroke(); } },
+    stove: f => { box(f.x + .15, f.y, .82, 1, 21, '#e9e2d1'); box(f.x + .3, f.y + .2, .5, .6, 1.5, '#2e3435', 21); box(f.x + .4, f.y + .35, .35, .3, 9, '#c9a227', 22); },
+    toilet: f => { box(f.x + .55, f.y + .25, .3, .5, 22, '#f7f9f8'); box(f.x + .2, f.y + .28, .4, .44, 11, '#ffffff'); },
+    basin: f => { box(f.x + .4, f.y + .15, .5, .6, 20, '#f4f7f7'); },
+    washer: f => { box(f.x + .1, f.y + .1, .8, .8, 30, '#eef0ee'); const q = P(f.x + .5, f.y + .9, 15); c.fillStyle = '#6b8f9c'; c.beginPath(); c.ellipse(q[0], q[1], 7, 8, 0, 0, 7); c.fill(); },
+    plant: f => { box(f.x + .3, f.y + .3, .4, .4, 11, '#b8623f'); const q = P(f.x + .5, f.y + .5, 22); c.fillStyle = '#3f7d4f'; for (const [a, b, r] of [[-7, 2, 8], [6, 1, 8], [0, -7, 9]]) { c.beginPath(); c.arc(q[0] + a, q[1] + b, r, 0, 7); c.fill(); } },
+    shoes: f => { box(f.x + .1, f.y + .1, .5, .8, 26, '#a98660'); },
+    massage: f => { box(f.x + .1, f.y + .1, .8, .8, 16, '#5a3b32'); box(f.x + .1, f.y + .1, .25, .8, 38, '#6d483c'); if (G.S.month % 12 > 5) box(f.x + .35, f.y + .2, .5, .6, 4, '#e8e4da', 16); },
+    styler: f => { box(f.x + .2, f.y + .05, .75, .8, 54, '#4a4f55'); },
+    bag: f => { box(f.x + .25, f.y + .25, .5, .5, 16, '#e7e2d6'); box(f.x + .35, f.y + .35, .3, .2, 12, '#a3572e', 16); }
+  };
+
+  const person = (id, t) => {
+    const S = G.S, p = S.people[id], K = G.CAST[id], a = p.act || {}, h = K.h;
+    if (a.k === 'sleep' && a.on) { // 이불 속
+      const pos = { dad: [.55, .38], mom: [1.45, .38], dau: [5.5, .36], son: [13.5, .36] }[id], q = P(pos[0], pos[1], 24);
+      const e = P(pos[0], pos[1] + .95, 19);
+      c.fillStyle = shade(id === 'dau' ? '#a591cf' : id === 'son' ? '#f0c65a' : '#7da08f', 1.08); c.beginPath(); c.ellipse(e[0], e[1], 15, 9, -.45, 0, 7); c.fill();
+      head(q[0], q[1], K, h, true, 1);
+      c.fillStyle = 'rgba(30,45,60,.75)'; c.font = '700 11px sans-serif'; const z = Math.sin(t * 2 + pos[0]) * 3; c.fillText('Z', q[0] + 10, q[1] - 12 + z); c.font = '700 8px sans-serif'; c.fillText('z', q[0] + 18, q[1] - 20 + z);
+      hits.push({ id, x: q[0], y: q[1], r: 18, d: 1 }); return;
+    }
+    const seated = a.on && ['sofa', 'massage', 'toilet', 'eat', 'dinner', 'study', 'phone'].includes(a.k) && !p.path.length;
+    const zz = a.on && !p.path.length ? ({ sofa: 12, massage: 16, toilet: 11, phone: 17 }[a.k] || 0) : 0;
+    const q = P(p.x + .5, p.y + .5, zz), moving = p.path.length > 0, w = moving ? Math.sin(t * 13) : 0, bob = moving ? Math.abs(w) * 2 : Math.sin(t * 2 + h * 9) * .6;
+    const x = q[0], y = q[1];
+    if (S.sel === id) { c.strokeStyle = '#f7d34a'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y + zz * 0, 17, 8.5, 0, 0, 7); c.stroke(); }
+    c.fillStyle = 'rgba(40,30,20,.22)'; c.beginPath(); c.ellipse(x, y, 12, 6, 0, 0, 7); c.fill();
+    const leg = seated ? 6 : 14 * h, by = y - leg - bob, bh = 18 * h;
+    c.lineCap = 'round'; c.lineWidth = 5; c.strokeStyle = id === 'dad' ? '#3b4147' : id === 'mom' ? '#5a4a55' : id === 'dau' ? '#3d3b52' : '#4b6a86';
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * 3.5, by); c.lineTo(x + s * 3.5 + (seated ? 5 : s * w * 4), y - 1); c.stroke(); }
+    c.fillStyle = K.color; c.beginPath(); c.roundRect(x - 8.5 * (.5 + h / 2), by - bh, 17 * (.5 + h / 2), bh + 3, 6); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x - 6, by - bh + 3, 3, bh - 5);
+    c.strokeStyle = shade(K.color, .82); c.lineWidth = 4.2;
+    const wash = a.k === 'dishes' && a.on && !moving ? Math.sin(t * 10) * 3 : 0;
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * 8, by - bh + 5); if (a.on && !moving && ['dishes', 'phone', 'study', 'eat', 'dinner'].includes(a.k)) c.lineTo(x + 7 + s * 2 + wash, by - bh * .35); else c.lineTo(x + s * 9.5 - w * 4 * s, by - 2); c.stroke(); }
+    if (a.k === 'phone' && a.on) { c.fillStyle = '#bfe8ff'; c.fillRect(x + 5, by - bh * .35 - 7, 5, 8); }
+    if (id === 'dad' ) { c.fillStyle = '#e9e4d6'; c.fillRect(x - 1.5, by - bh + 2, 3, 9); }
+    head(x, by - bh - 8, K, h, a.k === 'massage' && a.on, p.dir || 1);
+    const top = by - bh - 24;
+    if (p.stress > 62) { c.strokeStyle = `rgba(150,28,24,${(p.stress - 50) / 55})`; c.lineWidth = 1.8; c.beginPath(); for (let i = 0; i < 26; i++) { const r = 3 + (i % 7) * .9, an = i * 1.9 + Math.floor(t * 6); c.lineTo(x + Math.cos(an) * r * 1.6, top - 3 + Math.sin(an * 1.3) * r); } c.stroke(); }
+    if (p.mood) { c.font = '700 10px "Malgun Gothic",sans-serif'; const n = (G.BREAKS[p.mood.key] || G.WAKES[p.mood.key]).name, tw = c.measureText(n).width + 10; c.fillStyle = p.mood.wake ? '#f7d34a' : '#a3261e'; c.beginPath(); c.roundRect(x - tw / 2, top - 23, tw, 15, 3); c.fill(); c.fillStyle = p.mood.wake ? '#2b2410' : '#fff'; c.textAlign = 'center'; c.fillText(n, x, top - 12); c.textAlign = 'left'; }
+    hits.push({ id, x, y: y - 26, r: 24, d: p.x + p.y });
+  };
+  const head = (x, y, K, h, closed, dir) => {
+    const r = 9.5 * (.75 + h * .25), kid = K.name, sk = '#f2cba6';
+    if (kid === '서연' || kid === '수진') { c.fillStyle = K.hair; c.beginPath(); c.roundRect(x - r - 1, y - r, r * 2 + 2, r * (kid === '서연' ? 2.7 : 2.1), 7); c.fill(); }
+    c.fillStyle = sk; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    c.fillStyle = K.hair; c.beginPath(); c.arc(x, y - 1.5, r + .8, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(x, y - 4, x - r, y - 1); c.fill();
+    if (kid === '민준') { c.beginPath(); c.roundRect(x - r, y - 5, r * 2, 4, 2); c.fill(); }
+    c.fillStyle = '#2a211d'; c.strokeStyle = '#2a211d'; c.lineWidth = 1.2;
+    for (const s of [-3.4, 3.4]) if (closed) { c.beginPath(); c.moveTo(x + s - 1.6 + dir, y + 2); c.lineTo(x + s + 1.6 + dir, y + 2); c.stroke(); } else { c.beginPath(); c.arc(x + s + dir * 1.4, y + 2, 1.25, 0, 7); c.fill(); }
+    if (kid === '정호') { c.strokeStyle = '#44484c'; c.lineWidth = 1; for (const s of [-3.6, 3.6]) { c.beginPath(); c.arc(x + s + dir * 1.4, y + 2, 2.9, 0, 7); c.stroke(); } }
+  };
+
+  const lerpC = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const sky = h => { const K = [[0, [28, 38, 66]], [5.5, [60, 72, 110]], [7, [247, 205, 160]], [9, [176, 217, 226]], [16.5, [172, 213, 220]], [18.6, [240, 160, 112]], [20, [66, 70, 112]], [25, [26, 34, 60]]]; for (let i = 1; i < K.length; i++) if (h <= K[i][0]) return lerpC(K[i - 1][1], K[i][1], (h - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[7][1]; };
+
+  const tower = (h, night) => { // 101동: 우리 집 층만 노랗게 켜진다
+    const x = 742, y = 20, w = 108, fh = 9.4, S = G.S;
+    c.fillStyle = night ? '#6f7885' : '#d9d5c8'; c.fillRect(x, y, w, fh * 18 + 6); c.fillStyle = night ? '#5b6472' : '#c4bfaf'; c.fillRect(x + w, y + 5, 16, fh * 18 + 1);
+    c.fillStyle = '#2f7d5b'; c.fillRect(x - 3, y - 5, w + 22, 6);
+    c.fillStyle = night ? '#e8e4d8' : '#4b5a55'; c.font = '700 11px "Malgun Gothic",sans-serif'; c.fillText('101동', x + 4, y + 13);
+    for (let f = 1; f <= 17; f++) for (let i = 0; i < 5; i++) {
+      const fy = y + (18 - f) * fh + 3, mine = f === G.TIERS[S.tier].floor && i === 2, lit = night && (f * 7 + i * 13) % 5 > 1;
+      if (f === 17 && i < 2) continue;
+      c.fillStyle = mine ? '#ffd23e' : lit ? '#e9c98a' : night ? '#3f4857' : '#8fa9ac'; c.fillRect(x + 7 + i * 20, fy, 15, 5.6);
+      if (mine) { c.strokeStyle = '#c8372d'; c.lineWidth = 1.5; c.strokeRect(x + 5.5 + i * 20, fy - 1.5, 18, 8.6); }
+    }
+    const fy = y + (18 - G.TIERS[S.tier].floor) * fh + 6; c.fillStyle = '#c8372d'; c.font = '700 12px "Malgun Gothic",sans-serif'; c.textAlign = 'right'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText('우리 집', x - 6, fy + 4); c.fillText('우리 집', x - 6, fy + 4); c.textAlign = 'left';
+  };
+
+  let placed = [];
+  G.draw = t => {
+    if (!cv) { cv = document.getElementById('stage'); c = cv.getContext('2d'); }
+    const S = G.S, dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.max(1, cv.clientWidth / VW) * dpr;
+    if (cv.width !== Math.round(VW * k)) { cv.width = Math.round(VW * k); cv.height = Math.round(VH * k); }
+    c.setTransform(k, 0, 0, k, 0, 0); hits = [];
+    const h = S.hour, sk = sky(h), night = h < 6 || h > 18.9, g = c.createLinearGradient(0, 0, 0, VH);
+    g.addColorStop(0, `rgb(${sk})`); g.addColorStop(1, `rgb(${lerpC(sk, [245, 236, 214], .45)})`); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+    tower(h, night);
+    // 바닥 두께
+    poly([P(0, 10), P(14, 10), P(14, 10, -12), P(0, 10, -12)], '#8f8a7c'); poly([P(14, 0), P(14, 10), P(14, 10, -12), P(14, 0, -12)], '#77736a');
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 14; x++) poly([P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)], floorCol(x, y), 'rgba(90,60,30,.07)');
+    poly([P(2, 5.2), P(5.4, 5.2), P(5.4, 7.8), P(2, 7.8)], '#c9543f'); poly([P(2.2, 5.4), P(5.2, 5.4), P(5.2, 7.6), P(2.2, 7.6)], '#e8c9a4');
+    // 뒤쪽 벽
+    const WH = 74, wallA = [[0, 5, '#cfdcd2'], [5, 9, '#d9cfe6'], [9, 14, '#f3e2b0']];
+    for (const [a, b, col] of wallA) poly([P(a, 0), P(b, 0), P(b, 0, WH), P(a, 0, WH)], col);
+    poly([P(0, 0), P(0, 4), P(0, 4, WH), P(0, 0, WH)], '#bccabf'); poly([P(0, 4), P(0, 9), P(0, 9, WH), P(0, 4, WH)], '#e9ddc6'); poly([P(0, 9), P(0, 10), P(0, 10, WH), P(0, 9, WH)], '#b9c2bf');
+    const win = `rgb(${lerpC(sk, [255, 255, 255], .25)})`;
+    for (const [a, b] of [[1.8, 3.4], [6.2, 7.7], [10.4, 12.2]]) { poly([P(a, 0, 26), P(b, 0, 26), P(b, 0, 60), P(a, 0, 60)], '#fffdf5'); poly([P(a + .08, 0, 28), P(b - .08, 0, 28), P(b - .08, 0, 58), P(a + .08, 0, 58)], win); }
+    poly([P(0, 5.6, 44), P(0, 7.2, 44), P(0, 7.2, 64), P(0, 5.6, 64)], '#7a5a3c'); poly([P(0, 5.7, 46), P(0, 7.1, 46), P(0, 7.1, 62), P(0, 5.7, 62)], '#f6efdc'); // 가훈
+    { const q = P(0, 6.72, 47); c.save(); c.transform(1, -.5, 0, 1, q[0], q[1]); c.fillStyle = '#2d2622'; c.font = '700 11px Batang,serif'; c.fillText('화목', 0, 0); c.restore(); }
+    // 깊이순 그리기
+    const list = [];
+    const wl = 20, W = '#f3ecdc';
+    for (const s of G.wallH) { const [x, y] = s.split(',').map(Number), gl = y === 9; list.push([x + .5 + y, () => gl ? poly([P(x, y), P(x + 1, y), P(x + 1, y, 24), P(x, y, 24)], 'rgba(190,225,230,.38)', 'rgba(255,255,255,.8)') : box(x, y - .05, 1, .1, wl, W)]); }
+    for (const s of G.wallV) { const [x, y] = s.split(',').map(Number); list.push([x + y + .5, () => box(x - .05, y, .1, 1, wl, W)]); }
+    for (const f of G.furniture(S)) list.push([f.x + f.w / 2 + f.y + f.d / 2 - .3, () => FURN[f.k](f)]);
+    for (const id of G.IDS) { const p = S.people[id]; if (!p.away) list.push([p.x + p.y + 1 + (p.act && p.act.on ? .6 : .05), () => person(id, t)]); }
+    if (S.goods.robot) { const rx = 3 + Math.sin(t * .4) * 1.5, ry = 5.4 + Math.cos(t * .3) * .9; list.push([rx + ry, () => { const q = P(rx, ry, 3); c.fillStyle = '#23292b'; c.beginPath(); c.ellipse(q[0], q[1], 10, 5.5, 0, 0, 7); c.fill(); c.fillStyle = '#58d39a'; c.fillRect(q[0] - 1, q[1] - 2, 3, 2); }]); }
+    list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
+    // 베란다 난간
+    for (let x = 0; x <= 8; x++) { const a = P(x, 10), b = P(x, 10, 20); c.strokeStyle = '#68756f'; c.lineWidth = 2; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); } c.beginPath(); c.moveTo(...P(0, 10, 20)); c.lineTo(...P(8, 10, 20)); c.lineWidth = 3; c.stroke();
+    if (night) { c.fillStyle = `rgba(24,30,66,${Math.min(.3, h > 18.9 ? (h - 18.9) * .1 : .2)})`; c.fillRect(0, 0, VW, VH); if (h < 23.8 && h > 18) { c.globalCompositeOperation = 'soft-light'; for (const [x, y, r] of [[3, 6.5, 190], [10, 5.5, 170]]) { const q = P(x, y, 30), gg = c.createRadialGradient(q[0], q[1], 5, q[0], q[1], r); gg.addColorStop(0, 'rgba(255,220,130,.95)'); gg.addColorStop(1, 'rgba(255,220,130,0)'); c.fillStyle = gg; c.fillRect(0, 0, VW, VH); } c.globalCompositeOperation = 'source-over'; } }
+    if (S.phase === 'day' && S.hour < S.silentUntil) { c.fillStyle = 'rgba(255,190,90,.13)'; c.fillRect(0, 0, VW, VH); }
+    placed = [];
+    for (const id in S.bubbles) { const p = S.people[id]; if (!p.away) bubble(p, S.bubbles[id].t, id); }
+  };
+  const bubble = (p, txt, id) => {
+    const q = P(p.x + .5, p.y + .5, 74 * (.6 + G.CAST[id].h * .4) + (p.mood ? 18 : 0)); c.font = '600 13px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+    const lines = []; let l = ''; for (const ch of txt) { if (c.measureText(l + ch).width > 168) { lines.push(l); l = ''; } l += ch; } lines.push(l);
+    const w = Math.max(...lines.map(s => c.measureText(s).width)) + 20, hh = lines.length * 18 + 10, x = Math.max(6, Math.min(VW - w - 6, q[0] - w / 2)), y0 = Math.max(6, q[1] - hh); let y = y0;
+    for (const b of placed) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] + 10 && y + hh + 10 > b[1]) y = Math.max(6, b[1] - hh - 12);
+    placed.push([x, y, w, hh]);
+    c.fillStyle = '#fffef8'; c.strokeStyle = '#1d2a26'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, w, hh, 8); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(q[0] - 5, y + hh - 1); c.lineTo(q[0], y + hh + 8); c.lineTo(q[0] + 5, y + hh - 1); c.fill(); c.beginPath(); c.moveTo(q[0] - 5, y + hh); c.lineTo(q[0], y + hh + 8); c.lineTo(q[0] + 5, y + hh); c.stroke();
+    c.fillStyle = '#1d2a26'; lines.forEach((s, i) => c.fillText(s, x + 10, y + 18 + i * 18));
+  };
+
+  /* 클릭: 사람 또는 가구 */
+  G.pickAt = (cx, cy) => {
+    const r = cv.getBoundingClientRect(), x = (cx - r.left) / r.width * VW, y = (cy - r.top) / r.height * VH;
+    const hs = hits.filter(o => Math.hypot(o.x - x, (o.y - y) * .8) < o.r).sort((a, b) => b.d - a.d); if (hs[0]) return { id: hs[0].id };
+    for (const z of [22, 8, 0]) {
+      const a = (x - OX) / HW, b = (y + z - OY) / HH, tx = Math.floor((a + b) / 2), ty = Math.floor((b - a) / 2);
+      const f = G.furniture(G.S).find(f => tx >= f.x && tx < f.x + f.w && ty >= f.y && ty < f.y + f.d);
+      const act = f && { bed: 'sleep', bed2: 'sleep', desk: 'study', sofa: 'sofa', tv: 'sofa', table: 'eat', fridge: 'eat', sink: 'dishes', stove: 'eat', toilet: 'toilet', basin: 'toilet', washer: 'dishes', plant: 'veranda', massage: 'massage' }[f.k];
+      if (act) return { act };
+      if (!z && ty === 9 && tx >= 0 && tx < 8) return { act: 'veranda' };
+    }
+    return null;
+  };
+})();
+</script>
+<script>
+/* 남들만큼 — 화면 조작 */
+(function () {
+  const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
+  const won = n => { const a = Math.abs(Math.round(n)), e = Math.floor(a / 10000), m = a % 10000; return (n < 0 ? '-' : '') + (e ? e + '억 ' : '') + (m || !e ? m.toLocaleString() + '만' : ''); };
+  const N = id => G.CAST[id].name, J = s => esc(G.josa(s));
+  let speed = 3, paused = false, target = null, started = false, muted = false, shop = false, last = 0, uiAt = 0, annSeen = -1, saidSeen = -1, saidT = 0, toastT = 0, ac = null, overlay = null;
+  const cache = {};
+  const put = (sel, html) => { if (cache[sel] === html && $(sel).innerHTML) return; cache[sel] = html; $(sel).innerHTML = html; };
+  const toast = t => { if (!t) return; $('#toast').textContent = G.josa(t); toastT = performance.now() + 2600; };
+
+  const chime = low => {
+    if (muted) return;
+    try {
+      ac = ac || new AudioContext(); const t0 = ac.currentTime;
+      (low ? [196, 156, 117] : [659, 523, 587, 392]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.type = 'sine'; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0, t0 + i * .22); g.gain.linearRampToValueAtTime(.07, t0 + i * .22 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + i * .22 + .6); o.start(t0 + i * .22); o.stop(t0 + i * .22 + .65); });
+    } catch (e) { /* 소리 없이 진행 */ }
+  };
+  const timeStr = h => { const m = Math.floor((h % 24) * 6) * 10; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+
+  /* ---------- 상단과 가족 카드 ---------- */
+  const icon = n => `<svg viewBox="0 0 36 12" width="36" height="12" fill="currentColor" aria-hidden="true">${n ? Array.from({ length: n }, (_, i) => `<path d="M${18 - n * 5.5 + i * 11 + .5} 0l10 6-10 6z"/>`).join('') : '<path d="M12.5 0h4v12h-4zM19.5 0h4v12h-4z"/>'}</svg>`;
+  const top = () => {
+    const S = G.S;
+    put('#clock', `<span><b>${G.MONTHS[S.month]}</b> ${G.SEASONS[Math.floor(S.month / 3)]} · ${G.isWeekend() ? '주말' : '평일'}</span><span>${S.phase === 'day' ? timeStr(S.hour) : '--:--'}</span><span>통장 <b>${won(S.cash)}</b></span><span>대출 ${won(S.loan)}</span><span>저녁 시간 <b>${S.ap}칸</b></span>`);
+    put('#speed', [['일시정지', 0, 0], ['1배속', 1, 1], ['3배속', 3, 2], ['8배속', 8, 3]].map(([l, v, n]) => `<button data-a="speed" data-v="${v}" aria-pressed="${v ? !paused && speed === v : paused}" aria-label="${l}" title="${l}">${icon(n)}</button>`).join(''));
+    if (S.annN !== annSeen) { if (annSeen >= 0 || S.annN) { $('#ann p').textContent = S.ann || ''; if (started && annSeen >= 0) chime(); } annSeen = S.annN; }
+    $('#ann').className = S.phase === 'day' && S.hour < S.silentUntil ? 'quiet' : '';
+  };
+  const state = p => {
+    if (p.mood) return [(G.BREAKS[p.mood.key] || G.WAKES[p.mood.key]).name, !p.mood.wake];
+    if (G.S.phase !== 'day') return [G.CAST[p.id].job]; if (p.away) return [p.away.label];
+    const k = p.act && p.act.k; return [k === 'leave' ? '나가는 중' : k === 'talk' ? '말 거는 중' : k === 'wait' ? '대화 중' : p.path.length ? '이동 중' : k ? G.ACTS[k].label : '…'];
+  };
+  const cards = () => {
+    const S = G.S;
+    if (!$('#cards').children.length) $('#cards').innerHTML = G.IDS.map(id => `<button class="card" id="c-${id}" data-a="sel" data-v="${id}"><div class="nm">${N(id)}<span></span></div><div class="sl">스트레스</div><div class="st" role="img"><i></i></div><div class="nd">${G.NEEDS.map(([k, l]) => `<div data-k="${k}">${l}<u><i></i></u></div>`).join('')}</div></button>`).join('');
+    for (const id of G.IDS) {
+      const p = S.people[id], e = $('#c-' + id), [s, bad] = state(p); e.setAttribute('aria-pressed', S.sel === id);
+      const sp = e.querySelector('.nm span'); if (sp.textContent !== s) sp.textContent = s; sp.className = bad ? 'bad' : '';
+      const st = e.querySelector('.st'); st.firstChild.style.width = p.stress + '%'; st.title = `스트레스 ${Math.round(p.stress)}`; st.setAttribute('aria-label', st.title);
+      for (const d of e.querySelectorAll('.nd div')) { const v = G.need(p, d.dataset.k); d.className = v < 14 ? 'no' : v < 34 ? 'low' : ''; d.querySelector('i').style.width = v + '%'; d.title = Math.round(v); }
+    }
+  };
+
+  /* ---------- 옆 패널 ---------- */
+  const compare = () => { const l = G.level(), a = G.avg(), m = Math.max(l, a, 100); return `<ul class="cmp"><li>우리 집<u><i style="width:${l / m * 100}%"></i></u>${l}</li><li class="them">이웃 평균<u><i style="width:${a / m * 100}%"></i></u>${a}</li></ul><p class="sm">비교 대상: ${G.TIERS[G.S.tier].group}. 체면은 이 차이로 정해진다.</p>`; };
+  const panel = () => {
+    const S = G.S, id = S.sel, p = S.people[id], tabs = `<div class="tabs">${G.IDS.map(i => `<button data-a="sel" data-v="${i}" aria-pressed="${i === id}">${N(i)}</button>`).join('')}</div>`;
+    if (S.phase === 'day') {
+      let h = `<h2>${G.CAST[id].full} <span class="sm">${G.CAST[id].age}세 · ${id === 'dad' && S.title === '부장' ? '중견기업 부장' : G.CAST[id].job}</span></h2><p class="sm">${G.CAST[id].trait}${p.grade != null ? ` · 성적 ${Math.round(p.grade)}` : ''}</p>`;
+      if (p.away) h += `<h3>${esc(p.away.label)}</h3><p>${timeStr(p.away.to)}쯤 돌아온다. 돌아와야 말을 걸 수 있다.</p>`;
+      else {
+        const acts = [['eat', '밥 먹기'], ['sleep', '자기'], ['sofa', '소파에서 쉬기'], ['toilet', '화장실에 숨기'], ['veranda', '베란다에 서 있기'], ['dishes', '집안일'], ['phone', '휴대폰']];
+        if (G.isKid(id)) acts.push(['study', '공부']); if (S.goods.massage) acts.push(['massage', '안마의자']);
+        h += `<h3>시키기 <span class="sm">무료. 지도의 가구를 눌러도 된다</span></h3><div class="chips">${acts.map(([k, l]) => `<button data-a="cmd" data-v="${k}">${l}</button>`).join('')}</div>`;
+      }
+      const others = G.IDS.filter(i => i !== id); if (!others.includes(target)) target = others[0];
+      h += `<h3>말 걸기 <span class="sm">저녁 시간 1칸</span></h3><div class="chips">${others.map(i => `<button data-a="tgt" data-v="${i}" aria-pressed="${i === target}" ${i === target ? 'style="background:var(--ink);color:#fff"' : ''}>${N(i)}에게</button>`).join('')}</div>`;
+      const err = G.canTalk(id, target), r = G.rel(id, target);
+      h += `<p class="sm" style="margin:6px 0">${r >= 50 ? '친밀한 사이. 속마음이 들린다' : '서먹한 사이. 속마음은 ???로 들린다'}</p>`;
+      if (G.canPickup(id, target)) h += `<div class="opts" style="margin-bottom:5px"><button class="opt" data-a="pick"><b>말없이 데리러 가기</b><span>${esc(S.people[target].away.label)} 앞에서 기다린다</span></button></div>`;
+      h += err ? `<p>${J(err)}</p>` : `<div class="opts">${G.talksFor(id, target).map(t => `<button class="opt" data-a="talk" data-v="${t.id}"><b>${esc(t.label)}</b><span>${esc(t.hint)}</span></button>`).join('')}</div>`;
+      return put('#panel', h);
+    }
+    if (S.phase === 'plan') {
+      const set = G.PLANS[G.isWeekend() ? 'end' : 'week'][id];
+      const sum = G.IDS.reduce((a, i) => a + (G.planOf(i).cash || 0), 0), home = G.IDS.filter(i => (G.planOf(i).end || 0) <= 19).length, trip = G.IDS.filter(i => S.plan[i] === 'trip').length;
+      return put('#panel', `<h2>${G.MONTHS[S.month]}의 하루 짜기</h2><p class="sm">하루가 한 달을 대표한다. ${G.isWeekend() ? '이번에는 주말이다.' : '퇴근과 하교 뒤 무엇을 할지 고른다.'}</p>${tabs}<div class="opts">${Object.entries(set).map(([k, o]) => `<button class="opt" data-a="plan" data-v="${k}" aria-pressed="${S.plan[id] === k}"><b>${o.label}</b><span>${o.note}</span></button>`).join('')}</div><p style="margin-top:10px">일과 수입·지출 <b>${won(sum)}</b> · 저녁 7시에 집에 있는 사람 <b>${home}명</b>${trip && trip < 4 ? `<br>나들이는 넷이 다 골라야 한다 (현재 ${trip}명)` : ''}</p><div class="row"><button data-a="shop">이사·쇼핑</button><button class="go" data-a="day">하루 시작</button></div><h3>체면</h3>${compare()}`);
+    }
+    put('#panel', `<h2>${G.MONTHS[S.month]}</h2>${compare()}`);
+  };
+  let logN = '';
+  const log = () => {
+    const S = G.S, k = S.log.length + (S.log.length ? S.log[S.log.length - 1].t : ''); if (k === logN) return; logN = k;
+    const el = $('#log'); el.innerHTML = S.log.slice(-60).map(l => `<p class="${l.k}">${l.k === 'talk' ? `<b>${N(l.id)}</b> ${J(l.t)}<span class="in">(${J(l.inner)})</span>` : l.k === 'chat' ? `<b>${esc(l.g)}</b><br>${esc(l.t)}` : J(l.t)}</p>`).join(''); el.scrollTop = el.scrollHeight;
+  };
+
+  /* ---------- 대화상자 ---------- */
+  const dlg = (cls, h) => `<div class="dlg ${cls}" role="dialog" aria-modal="true">${h}</div>`;
+  const slots = () => ['auto', 'manual'].map(s => [s, G.peek(s)]).filter(x => x[1]);
+  const slotBtns = () => slots().map(([k, s]) => `<button data-a="load" data-v="${k}">${k === 'auto' ? '자동 저장' : '직접 저장'} · ${G.MONTHS[s.month]}</button>`).join('');
+  const holiday = () => {
+    const S = G.S, H = S.hol, it = H.intent, fight = H.step === 'fight', ti = it ? H.seat.indexOf(it.target) : -1;
+    const seats = `<div class="seats">${H.seat.map((id, i) => `<button class="seat ${i === 4 ? 'kit' : ''} ${fight && i === ti ? 'aim' : fight && ti < 4 && i < 4 && Math.abs(i - ti) === 1 && id ? 'splash' : ''}" data-a="seat" data-v="${i}" aria-pressed="${H.sel === i}" ${H.step !== 'seat' ? 'disabled style="opacity:1"' : ''}><small>${G.SEATS[i]}</small><b>${id ? N(id) : '빈자리'}</b>${id ? `<small>스트레스<br>${Math.round(S.people[id].stress)}</small>` : '<small>&nbsp;<br>&nbsp;</small>'}</button>`).join('')}</div>`;
+    const foes = `<div class="foes">${Object.entries(G.FOES).map(([k, f]) => `<div class="foe ${it && it.foe === k && fight ? 'act' : ''}">${f.name}<br>기세 ${H.foes[k]}<u><i style="width:${H.foes[k] / f.hp * 100}%"></i></u></div>`).join('')}</div>`;
+    const lg = `<div class="hlog" id="hlog">${H.log.slice().reverse().map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
+    if (H.step === 'seat') return dlg('wide', `<h2>추석, 큰집 식탁</h2><p>두 자리를 차례로 눌러 서로 바꾼다. 가까운 어른이 더 자주 말을 걸고, 잔소리는 옆자리까지 튄다. 부엌은 잔소리 대신 노동이 쌓인다.</p><div class="table">${foes}${seats}</div>${lg}<div class="row"><button class="go" data-a="hbegin">이대로 앉는다</button></div>`);
+    if (H.step === 'done') return dlg('wide', `<h2>${H.bust ? '밥상이 엎어졌다' : '귀경길'}</h2><p>${esc(H.end)}</p><p>받은 잔소리: ${G.IDS.map(i => `${N(i)} ${H.taken[i]}`).join(' · ')}</p>${H.quiet ? '<p>수진이 앉아서 따뜻한 밥을 먹었다.</p>' : ''}<div class="row"><button class="go" data-a="hleave">집으로 간다</button></div>`);
+    const f = H.fx, d = it ? Math.max(0, Math.round(it.dmg * f.mult - f.flat)) : 0;
+    const est = f.cancel ? '잔소리가 막혔다' : f.shield ? `${N(f.shield)}이(가) 대신 받는다` : f.laugh ? '표적은 웃어넘긴다. 속병이 쌓인다' : `예상 피해 ${d}, 옆자리 ${Math.round(d / 2)}`;
+    return dlg('wide', `<h2>추석, ${H.turn}번째 잔소리 <span class="sm">전체 ${H.max}번</span></h2><div class="table">${foes}<div class="jab">${it ? `<b>${G.FOES[it.foe].name} → ${N(it.target)}</b><br>"${esc(it.line)}"<br><span class="sm">${J(est)}</span>` : '더 이상 말하는 어른이 없다.'}</div>${seats}</div><p style="margin:0">눈치 <b>${H.energy}</b> · 식탁 분위기 <b>${Math.round(H.mood)}</b> <span class="sm">0이 되면 밥상이 엎어진다</span></p><div class="hand">${H.hand.map((k, i) => { const c = G.CARDS[k]; return `<button data-a="card" data-v="${i}" ${G.holUsable(k) ? '' : 'disabled'}><b>${esc(c.name)}</b><em>눈치 ${c.cost}</em><span>${esc(c.txt)}</span></button>`; }).join('')}</div><div class="row"><button class="go" data-a="hend">버틴다</button></div>${lg}`);
+  };
+  const ledger = () => {
+    const x = G.S.settle, rows = x.season ? x.sum : x.rows, tot = rows.reduce((a, r) => a + r[1], 0);
+    return dlg('', `<h2>${x.season ? G.SEASONS[Math.floor(G.S.month / 3)] + ' 계절 정산' : G.MONTHS[G.S.month] + ' 가계부'}</h2><table class="led">${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="${v < 0 ? 'm' : ''}">${won(v)}</td></tr>`).join('')}<tr class="t"><td>${x.season ? '석 달 동안 남은 것' : '이달에 남은 것'}</td><td class="${tot < 0 ? 'm' : ''}">${won(tot)}</td></tr></table><p>통장 ${won(G.S.cash)}, 체면 ${x.face}점.${x.over ? `\n모자란 돈은 대출로 메웠다. 대출이 ${won(x.over + 100)} 늘었다.` : ''}</p><div class="row"><button class="go" data-a="next">${G.S.month === 11 ? '한 해를 마친다' : '다음 달로'}</button></div>`);
+  };
+  const ending = () => {
+    const r = G.records();
+    return dlg('wide', `<h2>두 장의 기록</h2><p style="margin:0">두 장은 합산되지 않습니다. 환산 비율을 문의하셔도 관리사무소는 모릅니다.</p><div class="recs"><section class="rec pub"><h3>남들이 보는 기록</h3><dl>${r.pub.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></section><section class="rec mem"><h3>가족이 기억하는 기록</h3><ol>${r.mem.map(m => `<li>${esc(m.t)}</li>`).join('') || '<li>적힌 것이 없다. 모두 바빴다.</li>'}</ol><h4>말하지 않은 것</h4><ol>${r.unsaid.map(t => `<li>${J(t)}</li>`).join('')}</ol><h4>방송이 없던 순간: ${r.silent}번</h4></section></div><div class="row"><button class="go" data-a="new">새로운 한 해를 산다</button></div>`);
+  };
+  const shopUi = () => {
+    const S = G.S;
+    return dlg('', `<h2>이사·쇼핑</h2><p style="margin:0">통장 ${won(S.cash)}</p>${compare()}<div class="goods">${G.TIERS.map((t, i) => { const c = i !== S.tier && G.moveCost(i); return `<div><span><b>같은 동 ${t.name}으로 이사</b><br><span class="sm">${t.view}${c ? ` · 대출 ${c.loan > 0 ? '+' : ''}${won(c.loan)}, 비용 ${won(c.cash)}` : ''}</span></span><button data-a="move" data-v="${i}" ${!c || S.glow || S.cash < c.cash ? 'disabled' : ''}>${c ? '이사' : '거주 중'}</button></div>`; }).join('')}${G.CARS.map((t, i) => i ? `<div><span><b>${t.name}</b><br><span class="sm">계약금 200만, 매달 ${t.pay}만</span></span><button data-a="car" data-v="${i}" ${i <= S.car || S.cash < 200 ? 'disabled' : ''}>${i === S.car ? '보유 중' : i < S.car ? '이전 차' : '계약'}</button></div>` : '').join('')}${Object.entries(G.GOODS).map(([k, g]) => `<div><span><b>${g.name}</b> ${g.price}만<br><span class="sm">${g.desc}</span></span><button data-a="buy" data-v="${k}" ${S.goods[k] || S.cash < g.price ? 'disabled' : ''}>${S.goods[k] ? '보유 중' : '사기'}</button></div>`).join('')}</div><div class="row"><button class="go" data-a="shopx">닫기</button></div>`);
+  };
+  let breakSeen = null;
+  const modal = () => {
+    const S = G.S; let h = '';
+    if (!started) h = dlg('title', `<h2>남들만큼</h2><p>많은 걸 바란 게 아닙니다. 그저 남들만큼만.\n101동의 네 식구와 3월부터 이듬해 2월까지, 한 해를 삽니다.</p><ul><li>매달 하루의 일과를 짜고, 집에서 벌어지는 일을 지켜봅니다.</li><li>저녁 시간은 하루 3칸, 가족은 넷입니다. 늘 한 칸이 모자랍니다.</li><li>체면은 우리 집이 아니라 이웃 평균이 정합니다.</li></ul><div class="row"><button class="go" data-a="new">입주하기</button>${slotBtns()}</div>`);
+    else if (overlay === 'load') h = dlg('', `<h2>불러오기</h2><p>${slots().length ? '지금까지의 진행은 사라지고 저장한 시점으로 돌아간다. 현실에는 없는 기능이다.' : '저장된 기록이 없다.'}</p><div class="row">${slotBtns()}<button data-a="closeo">닫기</button></div>`);
+    else if (S.queue.length) {
+      const q = S.queue[0]; if (breakSeen !== q) { breakSeen = q; if (q.kind === 'break') chime(true); }
+      h = dlg(q.kind, `${q.id ? `<p style="margin:0">${N(q.id)}의 스트레스가 한계에 닿았다.</p>` : ''}<h2>${esc(q.t)}</h2>${q.q ? `<p class="q">${esc(q.q)}</p>` : ''}<p>${J(q.b)}</p><div class="row"><button class="go" data-a="ok">${q.kind === 'break' ? '그래도 내일은 온다' : '계속'}</button></div>`);
+    }
+    else if (S.phase === 'event') { const e = G.EVENTS[S.month]; h = dlg('', `<p style="margin:0">${G.MONTHS[S.month]}</p><h2>${e.t}</h2><p>${esc(e.b)}</p><div class="opts">${e.c.map((c, i) => `<button class="opt" data-a="ev" data-v="${i}"><b>${esc(c.l)}</b></button>`).join('')}</div>`); }
+    else if (S.phase === 'holiday') h = holiday();
+    else if (S.phase === 'settle') h = ledger();
+    else if (S.phase === 'end') h = ending();
+    else if (shop && S.phase === 'plan') h = shopUi();
+    if (cache['#modal'] !== h) {
+      const opened = !cache['#modal'], scroll = $('.dlg') ? $('.dlg').scrollTop : 0, same = h.slice(0, 60) === (cache['#modal'] || '').slice(0, 60);
+      cache['#modal'] = h; $('#modal').innerHTML = h; $('#app').inert = !!h; if (same && $('.dlg')) $('.dlg').scrollTop = scroll;
+      if (h) { const b = $('#modal button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
+    }
+  };
+
+  const refresh = () => { top(); cards(); panel(); log(); modal(); };
+  const auto = () => G.save('auto');
+  const reset = () => { annSeen = -1; saidSeen = G.S.said ? G.S.said.n : -1; logN = ''; for (const k in cache) delete cache[k]; $('#sub').textContent = ''; paused = false; shop = false; overlay = null; target = null; started = true; };
+  const A = {
+    new: () => { G.newGame(); reset(); chime(); auto(); }, load: v => { if (G.load(v)) { reset(); toast('불러왔다.'); } else toast('불러오지 못했다.'); },
+    save: () => toast(G.save('manual') ? '저장했다. 되돌릴 수 있는 삶이다.' : '이 브라우저에서는 저장할 수 없다.'),
+    loadmenu: () => { overlay = 'load'; }, closeo: () => { overlay = null; }, mute: () => { muted = !muted; $('#b-mute').textContent = muted ? '소리 켜기' : '소리 끄기'; },
+    speed: v => { if (+v) { speed = +v; paused = false; } else paused = !paused; }, sel: v => { G.S.sel = v; }, tgt: v => { target = v; },
+    cmd: v => { const e = G.command(G.S.sel, v); toast(e); }, talk: v => toast(G.startTalk(G.S.sel, target, v)), pick: () => toast(G.pickup(G.S.sel, target)),
+    plan: v => { G.S.plan[G.S.sel] = v; }, shop: () => { shop = true; }, shopx: () => { shop = false; }, day: () => { auto(); G.startDay(); paused = false; },
+    move: v => toast(G.move(+v)), car: v => toast(G.buyCar(+v)), buy: v => toast(G.buy(v)),
+    ok: () => G.S.queue.shift(), ev: v => G.chooseEvent(+v), next: () => { G.nextMonth(); auto(); },
+    seat: v => { const H = G.S.hol; v = +v; if (H.sel == null) H.sel = v; else { const e = G.holSwap(H.sel, v); H.sel = null; if (e) { H.log.push(e); if (H.log.length > 7) H.log.shift(); } } },
+    hbegin: () => G.holBegin(), card: v => { const e = G.holPlay(+v); if (e) G.S.hol.log.push(e); }, hend: () => G.holEnd(), hleave: () => G.holLeave()
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; A[b.dataset.a](b.dataset.v); refresh(); });
+  document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button') && started) { e.preventDefault(); paused = !paused; refresh(); } });
+  $('#stage').addEventListener('click', e => {
+    const h = G.pickAt(e.clientX, e.clientY); if (!h) return; const S = G.S;
+    if (h.id) { if (S.phase === 'day' && h.id !== S.sel) target = h.id === target ? (S.sel = h.id, null) : h.id; else S.sel = h.id; }
+    else if (S.phase === 'day') { const er = G.command(S.sel, h.act); toast(er || `${N(S.sel)}: ${G.ACTS[h.act].label}`); }
+    refresh();
+  });
+
+  const HOUR = 4; // 1배속에서 게임 1시간 = 4초
+  // 집이 비면 고른 배속의 8배(최대 40배속). 누가 돌아오면 그 순간 원래 속도로 돌아온다
+  const empty = () => G.S.phase === 'day' && G.IDS.every(i => G.S.people[i].away);
+  const rate = () => empty() ? Math.min(40, speed * 8) : speed;
+  const loop = t => {
+    const dt = Math.min(.1, (t - last) / 1000); last = t;
+    if (started && !paused && !overlay && G.S.phase === 'day' && !G.S.queue.length) { let left = dt; while (left > 0 && G.S.phase === 'day' && !G.S.queue.length) { const v = rate() / HOUR, h = Math.min(.02, left * v); G.tick(h); left -= h / v; } }
+    G.draw(t / 1000);
+    $('#ff').hidden = !(started && !paused && !overlay && empty() && !G.S.queue.length);
+    const sd = G.S.said; if (sd && sd.n !== saidSeen) { saidSeen = sd.n; saidT = t + 5200; $('#sub').innerHTML = `${N(sd.id)}: ${esc(sd.t)}<i>(${esc(sd.inner)})</i>`; } else if ((t > saidT || !sd) && $('#sub').innerHTML) $('#sub').textContent = '';
+    if (t > toastT && $('#toast').textContent) $('#toast').textContent = '';
+    if (t - uiAt > 200) { uiAt = t; refresh(); }
+    requestAnimationFrame(loop);
+  };
+  G.newGame(); refresh(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

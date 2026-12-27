@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>남들만큼</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1>남들만큼</h1>
+    <div id="clock" aria-live="off"></div>
+    <div id="speed" role="group" aria-label="시간 속도"></div>
+    <div id="menu">
+      <button data-a="save" id="b-save">저장</button><button data-a="loadmenu" id="b-load">불러오기</button><button data-a="mute" id="b-mute">소리 끄기</button>
+    </div>
+  </header>
+  <div id="ann" role="status"><b>안내방송</b><p></p></div>
+  <main>
+    <section id="left">
+      <div id="scene"><canvas id="stage" role="img" aria-label="101동 우리 집. 가족이나 가구를 눌러 지시할 수 있다."></canvas><div id="ff" hidden>▶▶ 빈집, 시간이 빨리 갑니다</div><div id="sub" aria-live="polite"></div><div id="toast" role="alert"></div></div>
+      <div id="cards"></div>
+    </section>
+    <aside id="side"><div id="panel"></div><div id="logbox"><h2>단지 기록</h2><div id="log" tabindex="0"></div></div></aside>
+  </main>
+</div>
+<div id="modal"></div>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/holiday.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
