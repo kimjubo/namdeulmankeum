@@ -3,18 +3,11 @@
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
   const won = n => { const a = Math.abs(Math.round(n)), e = Math.floor(a / 10000), m = a % 10000; return (n < 0 ? '-' : '') + (e ? e + '억 ' : '') + (m || !e ? m.toLocaleString() + '만' : ''); };
   const N = id => G.CAST[id].name, J = s => esc(G.josa(s));
-  let speed = 3, paused = false, target = null, started = false, muted = false, shop = false, last = 0, uiAt = 0, annSeen = -1, saidSeen = -1, saidT = 0, toastT = 0, ac = null, overlay = null;
+  let speed = 3, paused = false, target = null, started = false, shop = false, last = 0, uiAt = 0, annSeen = -1, saidSeen = -1, saidT = 0, toastT = 0, overlay = null, soundHtml = '';
   const cache = {};
   const put = (sel, html) => { if (cache[sel] === html && $(sel).innerHTML) return; cache[sel] = html; $(sel).innerHTML = html; };
-  const toast = t => { if (!t) return; $('#toast').textContent = G.josa(t); toastT = performance.now() + 2600; };
+  const toast = t => { if (!t) return; if (/없다|모자란|닫혀|있다\.$|못했다|못한다/.test(t)) G.audio.no(); $('#toast').textContent = G.josa(t); toastT = performance.now() + 2600; };
 
-  const chime = low => {
-    if (muted) return;
-    try {
-      ac = ac || new AudioContext(); const t0 = ac.currentTime;
-      (low ? [196, 156, 117] : [659, 523, 587, 392]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.type = 'sine'; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0, t0 + i * .22); g.gain.linearRampToValueAtTime(.07, t0 + i * .22 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + i * .22 + .6); o.start(t0 + i * .22); o.stop(t0 + i * .22 + .65); });
-    } catch (e) { /* 소리 없이 진행 */ }
-  };
   const timeStr = h => { const m = Math.floor((h % 24) * 6) * 10; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
   /* ---------- 상단과 가족 카드 ---------- */
@@ -23,7 +16,7 @@
     const S = G.S;
     put('#clock', `<span><b>${G.MONTHS[S.month]}</b> ${G.SEASONS[Math.floor(S.month / 3)]} · ${G.isWeekend() ? '주말' : '평일'}</span><span>${S.phase === 'day' ? timeStr(S.hour) : '--:--'}</span><span>통장 <b>${won(S.cash)}</b></span><span>대출 ${won(S.loan)}</span><span>저녁 시간 <b>${S.ap}칸</b></span>`);
     put('#speed', [['일시정지', 0, 0], ['1배속', 1, 1], ['3배속', 3, 2], ['8배속', 8, 3]].map(([l, v, n]) => `<button data-a="speed" data-v="${v}" aria-pressed="${v ? !paused && speed === v : paused}" aria-label="${l}" title="${l}">${icon(n)}</button>`).join(''));
-    if (S.annN !== annSeen) { if (annSeen >= 0 || S.annN) { $('#ann p').textContent = S.ann || ''; if (started && annSeen >= 0) chime(); } annSeen = S.annN; }
+    if (S.annN !== annSeen) { if (annSeen >= 0 || S.annN) { $('#ann p').textContent = S.ann || ''; } annSeen = S.annN; }
     $('#ann').className = S.phase === 'day' && S.hour < S.silentUntil ? 'quiet' : '';
   };
   const state = p => {
@@ -102,13 +95,15 @@
     const S = G.S;
     return dlg('', `<h2>이사·쇼핑</h2><p style="margin:0">통장 ${won(S.cash)}</p>${compare()}<div class="goods">${G.TIERS.map((t, i) => { const c = i !== S.tier && G.moveCost(i); return `<div><span><b>같은 동 ${t.name}으로 이사</b><br><span class="sm">${t.view}${c ? ` · 대출 ${c.loan > 0 ? '+' : ''}${won(c.loan)}, 비용 ${won(c.cash)}` : ''}</span></span><button data-a="move" data-v="${i}" ${!c || S.glow || S.cash < c.cash ? 'disabled' : ''}>${c ? '이사' : '거주 중'}</button></div>`; }).join('')}${G.CARS.map((t, i) => i ? `<div><span><b>${t.name}</b><br><span class="sm">계약금 200만, 매달 ${t.pay}만</span></span><button data-a="car" data-v="${i}" ${i <= S.car || S.cash < 200 ? 'disabled' : ''}>${i === S.car ? '보유 중' : i < S.car ? '이전 차' : '계약'}</button></div>` : '').join('')}${Object.entries(G.GOODS).map(([k, g]) => `<div><span><b>${g.name}</b> ${g.price}만<br><span class="sm">${g.desc}</span></span><button data-a="buy" data-v="${k}" ${S.goods[k] || S.cash < g.price ? 'disabled' : ''}>${S.goods[k] ? '보유 중' : '사기'}</button></div>`).join('')}</div><div class="row"><button class="go" data-a="shopx">닫기</button></div>`);
   };
+  const soundUi = () => dlg('', `<h2>소리</h2>${[['music', '배경음악과 주변 소리'], ['sfx', '효과음과 안내방송'], ['voice', '목소리']].map(([k, l]) => `<label class="vol" for="v-${k}">${l}<input type="range" id="v-${k}" data-vol="${k}" min="0" max="100" value="${G.audio.vol[k]}"></label>`).join('')}<p style="margin:8px 0 4px">들어 보기</p><div class="chips"><button data-a="sample" data-v="sigh">한숨</button><button data-a="sample" data-v="laugh">웃음</button><button data-a="sample" data-v="cough">헛기침</button><button data-a="sample" data-v="dish">그릇</button><button data-a="sample" data-v="slam">방문</button></div><div class="row"><button data-a="mute">${G.audio.muted ? '소리 켜기' : '전부 끄기'}</button><button class="go" data-a="closeo">닫기</button></div>`);
   let breakSeen = null;
   const modal = () => {
     const S = G.S; let h = '';
     if (!started) h = dlg('title', `<h2>남들만큼</h2><p>많은 걸 바란 게 아닙니다. 그저 남들만큼만.\n101동의 네 식구와 3월부터 이듬해 2월까지, 한 해를 삽니다.</p><ul><li>매달 하루의 일과를 짜고, 집에서 벌어지는 일을 지켜봅니다.</li><li>저녁 시간은 하루 3칸, 가족은 넷입니다. 늘 한 칸이 모자랍니다.</li><li>체면은 우리 집이 아니라 이웃 평균이 정합니다.</li></ul><div class="row"><button class="go" data-a="new">입주하기</button>${slotBtns()}</div>`);
     else if (overlay === 'load') h = dlg('', `<h2>불러오기</h2><p>${slots().length ? '지금까지의 진행은 사라지고 저장한 시점으로 돌아간다. 현실에는 없는 기능이다.' : '저장된 기록이 없다.'}</p><div class="row">${slotBtns()}<button data-a="closeo">닫기</button></div>`);
+    else if (overlay === 'sound') h = soundHtml;
     else if (S.queue.length) {
-      const q = S.queue[0]; if (breakSeen !== q) { breakSeen = q; if (q.kind === 'break') chime(true); }
+      const q = S.queue[0]; if (breakSeen !== q) { breakSeen = q; }
       h = dlg(q.kind, `${q.id ? `<p style="margin:0">${N(q.id)}의 스트레스가 한계에 닿았다.</p>` : ''}<h2>${esc(q.t)}</h2>${q.q ? `<p class="q">${esc(q.q)}</p>` : ''}<p>${J(q.b)}</p><div class="row"><button class="go" data-a="ok">${q.kind === 'break' ? '그래도 내일은 온다' : '계속'}</button></div>`);
     }
     else if (S.phase === 'event') { const e = G.EVENTS[S.month]; h = dlg('', `<p style="margin:0">${G.MONTHS[S.month]}</p><h2>${e.t}</h2><p>${esc(e.b)}</p><div class="opts">${e.c.map((c, i) => `<button class="opt" data-a="ev" data-v="${i}"><b>${esc(c.l)}</b></button>`).join('')}</div>`); }
@@ -125,11 +120,11 @@
 
   const refresh = () => { top(); cards(); panel(); log(); modal(); };
   const auto = () => G.save('auto');
-  const reset = () => { annSeen = -1; saidSeen = G.S.said ? G.S.said.n : -1; logN = ''; for (const k in cache) delete cache[k]; $('#sub').textContent = ''; paused = false; shop = false; overlay = null; target = null; started = true; };
+  const reset = () => { G.audio.reset(); annSeen = -1; saidSeen = G.S.said ? G.S.said.n : -1; logN = ''; for (const k in cache) delete cache[k]; $('#sub').textContent = ''; paused = false; shop = false; overlay = null; target = null; started = true; };
   const A = {
-    new: () => { G.newGame(); reset(); chime(); auto(); }, load: v => { if (G.load(v)) { reset(); toast('불러왔다.'); } else toast('불러오지 못했다.'); },
+    new: () => { G.newGame(); reset(); G.audio.play('chime'); auto(); }, load: v => { if (G.load(v)) { reset(); toast('불러왔다.'); } else toast('불러오지 못했다.'); },
     save: () => toast(G.save('manual') ? '저장했다. 되돌릴 수 있는 삶이다.' : '이 브라우저에서는 저장할 수 없다.'),
-    loadmenu: () => { overlay = 'load'; }, closeo: () => { overlay = null; }, mute: () => { muted = !muted; $('#b-mute').textContent = muted ? '소리 켜기' : '소리 끄기'; },
+    loadmenu: () => { overlay = 'load'; }, closeo: () => { overlay = null; }, sound: () => { soundHtml = soundUi(); overlay = 'sound'; }, mute: () => { G.audio.muted = !G.audio.muted; G.audio.save(); soundHtml = soundUi(); }, sample: v => G.audio.play(v, { id: v === 'laugh' ? 'son' : v === 'cough' ? 'dad' : v === 'sigh' ? 'mom' : undefined, gap: .3 }),
     speed: v => { if (+v) { speed = +v; paused = false; } else paused = !paused; }, sel: v => { G.S.sel = v; }, tgt: v => { target = v; },
     cmd: v => { const e = G.command(G.S.sel, v); toast(e); }, talk: v => toast(G.startTalk(G.S.sel, target, v)), pick: () => toast(G.pickup(G.S.sel, target)),
     plan: v => { G.S.plan[G.S.sel] = v; }, shop: () => { shop = true; }, shopx: () => { shop = false; }, day: () => { auto(); G.startDay(); paused = false; },
@@ -138,7 +133,8 @@
     seat: v => { const H = G.S.hol; v = +v; if (H.sel == null) H.sel = v; else { const e = G.holSwap(H.sel, v); H.sel = null; if (e) { H.log.push(e); if (H.log.length > 7) H.log.shift(); } } },
     hbegin: () => G.holBegin(), card: v => { const e = G.holPlay(+v); if (e) G.S.hol.log.push(e); }, hend: () => G.holEnd(), hleave: () => G.holLeave()
   };
-  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; A[b.dataset.a](b.dataset.v); refresh(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, S0 = { goods: Object.keys(G.S.goods).length, car: G.S.car, tier: G.S.tier }; G.audio.unlock(); A[a](b.dataset.v); if (a !== 'sample') G.audio.ui(a, S0); refresh(); });
+  document.addEventListener('input', e => { const k = e.target.dataset.vol; if (k) { G.audio.vol[k] = +e.target.value; G.audio.save(); } });
   document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button') && started) { e.preventDefault(); paused = !paused; refresh(); } });
   $('#stage').addEventListener('click', e => {
     const h = G.pickAt(e.clientX, e.clientY); if (!h) return; const S = G.S;
@@ -154,7 +150,7 @@
   const loop = t => {
     const dt = Math.min(.1, (t - last) / 1000); last = t;
     if (started && !paused && !overlay && G.S.phase === 'day' && !G.S.queue.length) { let left = dt; while (left > 0 && G.S.phase === 'day' && !G.S.queue.length) { const v = rate() / HOUR, h = Math.min(.02, left * v); G.tick(h); left -= h / v; } }
-    G.draw(t / 1000);
+    G.draw(t / 1000); G.audio.frame(speed, paused || !!overlay, started);
     $('#ff').hidden = !(started && !paused && !overlay && empty() && !G.S.queue.length);
     const sd = G.S.said; if (sd && sd.n !== saidSeen) { saidSeen = sd.n; saidT = t + 5200; $('#sub').innerHTML = `${N(sd.id)}: ${esc(sd.t)}<i>(${esc(sd.inner)})</i>`; } else if ((t > saidT || !sd) && $('#sub').innerHTML) $('#sub').textContent = '';
     if (t > toastT && $('#toast').textContent) $('#toast').textContent = '';

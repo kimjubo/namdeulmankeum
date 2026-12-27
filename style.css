@@ -90,3 +90,5 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 350px}
 @media(max-width:560px){#cards{grid-template-columns:1fr 1fr}.hand{grid-template-columns:1fr 1fr}.title{padding:28px 22px}.seats{gap:4px}.seat{font-size:13px;padding:6px 1px}.seat small{font-size:12px}#sub{position:static;transform:none;width:100%;border-radius:0}#scene{flex-direction:column}.foe{padding:6px;font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.dlg.break h2{animation:hit .35s}@keyframes hit{0%{transform:translateY(-14px)}60%{transform:translateY(3px)}}}
 .goods+.row{position:sticky;bottom:-26px;background:var(--paper);padding:10px 0 26px;margin-bottom:-26px}
+.vol{display:grid;grid-template-columns:170px 1fr;align-items:center;gap:12px;min-height:44px}.vol input{width:100%;accent-color:var(--green)}
+@media(max-width:560px){.vol{grid-template-columns:1fr;gap:2px}}
