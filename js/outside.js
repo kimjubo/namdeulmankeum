@@ -161,11 +161,16 @@
 
   const LAB = { sleep: '잠', food: '밥', bond: '정', solo: '혼자' };
   const snap = () => { const S = G.S, o = { 통장: S.cash, 평판: S.repute, '승진 점수': S.promo, '정규직 점수': S.career }; for (const id of G.IDS) { const p = S.people[id], n = G.CAST[id].name; o[n + ' 스트레스'] = p.stress; o[n + ' 서운함'] = p.hurt; if (p.grade != null) o[n + ' 성적'] = p.grade; for (const k in LAB) o[`${n} ${LAB[k]}`] = p.need[k]; } return o; };
+  // 어떤 일을 겪고 나서 달라진 수치를 꼬리표로 만든다
+  G.fxDiff = run => {
+    const S = G.S, a = snap(); run();
+    const b = snap(), n = S.queue.filter(x => x.kind === 'break' || x.kind === 'wake').map(x => G.CAST[x.id].name + ' 스트레스'), eff = [];
+    for (const k in a) { const d = Math.round(b[k] - a[k]); if (!d || n.includes(k)) continue; const bad = /스트레스|서운함/.test(k); eff.push({ t: `${k} ${d > 0 ? '+' : ''}${d}${k === '통장' ? '만' : ''}`, good: bad ? d < 0 : d > 0 }); }
+    return eff;
+  };
   G.chooseOut = i => {
-    const S = G.S, q = S.queue[0], [id, e] = find(q.key), c = e.c[i], a = snap(); S.queue.shift(); G.log('sys', `${G.CAST[id].name} · ${e.t}: ${c.l}`);
-    G.applyFx(c.fx.mem ? Object.assign({}, c.fx, { mem: c.fx.mem.replace('{m}', G.mlabel()) }) : c.fx);
-    const b = snap(), broke = S.queue.filter(x => x.kind === 'break' || x.kind === 'wake').map(x => G.CAST[x.id].name + ' 스트레스'), eff = [];
-    for (const k in a) { const d = Math.round(b[k] - a[k]); if (!d || broke.includes(k)) continue; const bad = /스트레스|서운함/.test(k); eff.push({ t: `${k} ${d > 0 ? '+' : ''}${d}${k === '통장' ? '만' : ''}`, good: bad ? d < 0 : d > 0 }); }
+    const S = G.S, q = S.queue[0], [id, e] = find(q.key), c = e.c[i]; S.queue.shift(); G.log('sys', `${G.CAST[id].name} · ${e.t}: ${c.l}`);
+    const eff = G.fxDiff(() => G.applyFx(c.fx.mem ? Object.assign({}, c.fx, { mem: c.fx.mem.replace('{m}', G.mlabel()) }) : c.fx));
     if (c.fx.mem) eff.push({ t: '기억에 남았다', good: true });
     S.queue.unshift({ kind: 'result', t: e.t, b: c.r, out: q.key, id, eff });
   };

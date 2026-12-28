@@ -128,3 +128,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 350px}
 .grit{width:100%;margin-bottom:8px}.duel>.sm{margin:0}.recall{background:#fff6e3;border-radius:6px;padding:14px 18px;margin:6px 0 4px}.recall h3{font:700 21px Batang,serif;margin:0 0 6px}.recall p{margin-bottom:6px}.recall.bad{background:#f6e3df}
 .used{font:13px "Pretendard","Malgun Gothic",sans-serif;color:#8a5a00;white-space:nowrap}
 @media(max-width:700px){.dtop{grid-template-columns:1fr;gap:10px}.dtop img{aspect-ratio:21/9}.hand.mems{grid-template-columns:1fr 1fr}.gauge span b{font-weight:400}}
+
+.dlg.rival{border-color:#b8902c}.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-bottom:12px}.vs>div{display:flex;gap:11px;align-items:center}.vs>div:last-child{flex-direction:row-reverse;text-align:right}.dlg .vs p{margin:0;font-size:15px;line-height:1.4}.vs>i{font:700 20px Batang,serif;color:#8a6a14}
+.riv{display:flex;gap:9px;align-items:center;font-size:13px;line-height:1.4;background:#faf3df;border-radius:6px;padding:7px 9px;margin:8px 0}.dlg .book .riv{margin:8px 0 0}.riv .av{flex:none}
+.opt em{font-style:normal;font-weight:700;padding:0 7px;border-radius:9px}.k-keep{background:#f3e3b5;color:#5f4700}.k-cmp{background:#f6e0dc;color:#8b2219}.k-ask{background:#dff0e5;color:#17573b}
+@media(max-width:700px){.vs .pf.big{width:52px;height:52px}.dlg .vs p{font-size:13px}.vs>div{gap:7px}.vs{gap:6px}}
+.vs img{flex:none}
