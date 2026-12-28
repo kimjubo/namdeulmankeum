@@ -107,3 +107,15 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 350px}
 .whom{display:flex;align-items:center;gap:9px;margin-bottom:6px;font-size:14px}.whom .av{width:36px;height:36px}
 .eff{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 16px;padding:0}.eff li{font-size:14px;font-weight:600;padding:3px 10px;border-radius:14px}.eff .up{background:#dff0e5;color:#17573b}.eff .dn{background:#f6e0dc;color:#8b2219}
 @media(max-width:860px){.dlg .scene{width:calc(100% + 36px);margin:0 -18px 12px}}
+
+.succ{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.succ .k+.lad{margin-top:6px}.succ .sm{margin:5px 0 10px}.succ button{width:100%;margin-top:9px}
+.k em{font-style:normal;font-size:13px;color:var(--mute)}.k .up,.mon .up{color:#17573b;font-weight:700;white-space:nowrap}.k .dn,.mon .dn{color:var(--red);font-weight:700;white-space:nowrap}.succ .sm .dn{color:var(--red)}
+.lad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}.lad u{display:block;height:10px;background:#dfe2d8;border-radius:2px;overflow:hidden;text-decoration:none}.lad u i{display:block;height:100%;background:var(--green)}.lad .now u i{background:var(--deep)}.lad .now~li u i{background:#7fb598}
+.lad.full{margin:8px 0 10px}.lad span{display:block;font-size:13px;line-height:1.3;color:var(--mute);margin-top:4px}.lad .now span{color:var(--ink);font-weight:700}
+.pips{display:inline-flex;gap:4px;vertical-align:1px}.pips i{width:10px;height:10px;border-radius:50%;border:2px solid #b0761a}.pips i.on{background:#e39b2f}
+.opt.dream{border-color:#e39b2f;background:#fff6e3}.opt.dream[aria-pressed=true]{background:#8a5a00;border-color:#8a5a00}.opt.dream[aria-pressed=true] span{color:#ffe7bd}
+.dlg.dream{border-color:#e39b2f}.dlg.dream.done{padding-top:0}.clues,.own ul{margin:0 0 16px;padding-left:18px}.clues li{margin-bottom:5px}
+.mon{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;font-size:14px}.mon .lad{margin-top:4px}
+.book section{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:8px 22px;padding:16px 0;border-bottom:1px solid var(--line)}.book h3{margin:0;font-size:15px;text-align:center}.book h3 .av{width:52px;height:52px;margin:0 auto 4px}.dlg .book p{margin:0}.own ul{margin:6px 0;font-size:14px}.own p.k{margin-bottom:4px}
+#toast.note{background:#8a5a00}
+@media(max-width:700px){.book section{grid-template-columns:52px minmax(0,1fr)}.book .own{grid-column:2}.book h3 .av{width:44px;height:44px}}

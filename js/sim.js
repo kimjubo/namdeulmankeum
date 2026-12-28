@@ -70,7 +70,7 @@
       stress: st[id], mood: null, hurt: { dad: 5, mom: 14, dau: 16, son: 4 }[id], ills: [], grade: id === 'dau' ? 55 : id === 'son' ? 50 : null, heard: 0
     };
     S.rel = { 'dad-mom': 52, 'dad-dau': 32, 'dad-son': 48, 'dau-mom': 44, 'mom-son': 62, 'dau-son': 46 };
-    G.S = S; G.seedExtra(S); G.placeAtBed();
+    G.S = S; G.seedExtra(S); G.initSuccess(S); G.placeAtBed();
     G.say('관리사무소에서 알려드립니다. 101동에 네 식구가 살고 있습니다. 그들이 바라는 것은 많지 않습니다. 남들만큼입니다.');
     G.say('남들이 얼마큼인지는 아직 집계 중입니다.');
     return S;
@@ -103,7 +103,7 @@
 
   /* ---------- 체면: 상대평가 ---------- */
   G.level = () => {
-    const S = G.S; let v = G.TIERS[S.tier].house + G.CARS[S.car].lv + S.people.dau.grade * 0.25 + (S.title === '부장' ? 16 : 8) + S.repute;
+    const S = G.S; let v = G.TIERS[S.tier].house + G.CARS[S.car].lv + S.people.dau.grade * 0.25 + [8, 9, 11, 16][S.rung.dad] + [0, 1, 3, 6][S.rung.mom] + S.repute;
     for (const g in S.goods) v += G.GOODS[g].lv;
     for (const id of G.IDS) if (G.has(S.people[id], 'hair')) v -= 3;
     return Math.round(v);
@@ -124,6 +124,7 @@
   G.addStress = (id, n) => {
     const p = G.S.people[id];
     if (n > 0 && G.has(p, 'pressure')) n *= 1.15;
+    if (n > 0 && G.S.dream[id].done) n *= 0.85; // 바라던 것을 이룬 사람은 덜 닳는다
     if (n > 0 && p.mood) n *= p.mood.wake ? 0.45 : 0.5;
     p.stress = clamp(p.stress + n);
     if (p.stress >= 100) { if (p.mood) p.stress = 96; else G.trial(id); }
@@ -162,6 +163,7 @@
     if (fx.rate) S.rate += fx.rate;
     if (fx.exam) S.exam += fx.exam;
     if (fx.promo) S.promo += fx.promo;
+    if (fx.career) S.career += fx.career;
     for (const id of G.IDS) {
       const p = S.people[id];
       if (fx.bond) p.need.bond = clamp(p.need.bond + fx.bond);
@@ -179,7 +181,7 @@
     const S = G.S, e = G.EVENTS[S.month], c = e.c[i];
     let r = c.r; G.applyFx(c.fx);
     if (e.exam) {
-      const d = S.people.dau, score = d.grade + S.exam - Math.max(0, d.stress - 55) * 0.35 + (rnd() * 10 - 5);
+      const score = G.examScore() + (rnd() * 10 - 5);
       S.result = score >= 80 ? '상위권 대학' : score >= 60 ? '수도권 대학' : score >= 36 ? '점수에 맞춘 대학' : '재수';
       r += `\n\n결과: ${S.result}.`;
       if (S.result === '상위권 대학') S.repute += 10; else if (S.result === '재수') S.repute -= 6;
@@ -187,8 +189,9 @@
         : S.result === '재수' ? '시험이 끝났습니다. 내년 시험까지 363일 남았습니다.' : '시험이 끝났습니다. 12년이 하루로 채점되었습니다. 이의 신청 기간은 짧습니다.');
     }
     if (e.promo) {
-      if (S.promo >= 11) {
-        S.title = '부장'; G.addStress('dad', -10); r = '명단에 이름이 있었다. 정호는 화면을 캡처했다. 보낼 곳을 한참 고르다가 가족 단톡방에 올렸다. 민준이 "ㅊㅋ"라고 답했다. 월급이 60만 원 올랐다.';
+      const odds = G.promoOdds();
+      if (rnd() * 100 < odds) {
+        S.title = '부장'; S.rung.dad = 3; G.addStress('dad', -10); r = '명단에 이름이 있었다. 정호는 화면을 캡처했다. 보낼 곳을 한참 고르다가 가족 단톡방에 올렸다. 민준이 "ㅊㅋ"라고 답했다. 직책 수당이 매달 60만 원으로 올랐다.';
         G.say('박정호 님이 부장이 되셨습니다. 그는 마침내 자기 방을 얻었습니다. 회사에.');
       } else {
         G.addStress('dad', 14); r = '이름이 없었다. 세 번 새로고침했다. 정호는 집에 와서 "회사야 뭐, 똑같지"라고 말했다. 이번에는 사실이었다.';
@@ -350,8 +353,9 @@
       return;
     }
     G.bubble(a, t.line, t.inner, knows);
-    S.bubbles[b] = { t: t.reply, until: S.hour + 0.9 };
-    G.log('talk', t.reply, { id: b, inner: knows ? t.rinner : '???' });
+    const reply = t.replyOf && t.replyOf[b] || t.reply;
+    S.bubbles[b] = { t: reply, until: S.hour + 0.9 };
+    G.log('talk', reply, { id: b, inner: knows ? t.rinner : '???' });
     if (t.cash) G.money(t.cash, t.cash > 0 ? '새는 돈 막음' : '용돈');
     if (t.grade && B.grade != null) G.addGrade(B, t.grade);
     if (t.hurt) B.hurt = clamp(B.hurt + t.hurt);
@@ -402,9 +406,11 @@
     if (seg.errand) return; // 잠깐 나갔다 온 것이라 일과 효과는 없다
     const o = G.planOf(p.id);
     if (o.cash) G.money(o.cash, `${G.CAST[p.id].name} ${o.label}`);
-    if (o.promo) S.promo += o.promo;
+    const eff = G.tired(p); if (eff < 1 && (o.promo > 0 || o.career > 0)) G.log('sys', `${G.CAST[p.id].name}은(는) 너무 지쳐서 한 일의 절반만 인정받았다.`);
+    if (o.promo) S.promo += o.promo > 0 ? o.promo * eff : o.promo;
+    if (o.career) S.career += o.career > 0 ? o.career * eff : o.career;
     if (o.repute) S.repute += o.repute;
-    if (o.grade) G.addGrade(p, o.grade);
+    if (o.grade) G.addGrade(p, o.grade * (o.grade > 0 ? Math.max(1, G.tired(p)) : 1));
     if (o.need) for (const k in o.need) p.need[k] = clamp(p.need[k] + o.need[k]);
     if (o.trip) {
       if (S.flags.trip) {
@@ -419,6 +425,7 @@
     if (G.has(p, 'bowel')) G.addStress(p.id, 4);
     if (o.stress) G.addStress(p.id, o.stress);
     if (seg.work) G.addStress(p.id, 3);
+    if (o.dream) G.dreamGo(p.id);
   };
 
   G.tick = dt => {
@@ -483,7 +490,7 @@
       S.flags.din = 0; S.silent++; S.silentUntil = S.hour + 1.3; S.dishes += 1.5; S.said = null; S.bubbles = {};
       for (const i of G.IDS) { S.people[i].need.bond = clamp(S.people[i].need.bond + 22); G.addStress(i, -5); for (const j of G.IDS) if (i < j) G.addRel(i, j, 3); }
       const d = G.DINNERS[(S.silent + S.month) % G.DINNERS.length];
-      G.remember(`${G.mlabel()} 저녁, 넷이 다 있었다. ${d}`); G.log('quiet', '(방송 없음)');
+      G.remember(`${G.mlabel()} 저녁, 넷이 다 있었다. ${d}`); G.log('quiet', '(방송 없음)'); G.onDinner();
     }
     if (S.hour >= S.nextChat) { S.nextChat = S.hour + 0.9 + rnd() * 1.1; if (S.hour >= S.silentUntil) autoChat(); }
     if (S.hour >= (S.nextFam || 0)) { S.nextFam = S.hour + 0.7 + rnd(); if (S.hour >= S.silentUntil) G.familySay(); }
@@ -503,9 +510,10 @@
       p.need.solo = clamp(p.need.solo + 10);
       G.addStress(id, -3);
     }
+    G.climb();
     const mart = id => S.people[id].mood && S.people[id].mood.key === 'martyr' ? 1.35 : 1;
     const rows = [
-      ['정호 월급', Math.round((S.title === '부장' ? 480 : 420) * mart('dad'))], ['수진 월급', Math.round(230 * mart('mom'))],
+      ['정호 월급', Math.round((420 + G.rungPay('dad')) * mart('dad'))], ['수진 월급', Math.round((230 + G.rungPay('mom')) * mart('mom'))],
       ['대출이자', -Math.round(S.loan * S.rate / 100 / 12)], ['생활비', -310], ['관리비', -[24, 28, 41][S.tier]]
     ];
     const sick = G.IDS.reduce((a, i) => a + S.people[i].ills.length, 0); if (sick) rows.push(['약값', -sick * 6]);

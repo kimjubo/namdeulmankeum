@@ -35,23 +35,23 @@
     ],
     mom: [
       { key: 'mom1', img: 'img/out/mom1.jpg', t: '재계약 서류', at: 11, where: '회사 인사팀', snd: ['page', 'stamp'], b: '인사팀이 재계약서를 내밀었다. 11개월짜리다. 12개월이면 퇴직금이 생기기 때문이다. "저희도 수진 씨랑 오래가고 싶어요." 네 번째 듣는 말이다.', c: [
-        { l: '서명한다', r: '도장이 마르기도 전에 일이 넘어왔다. 오래가고 싶다는 말은 11개월마다 갱신된다.', fx: { cash: 20, stress: { mom: 12 } } },
-        { l: '"12개월로 고쳐 주세요"', r: '담당자가 전화를 세 통 하더니 숫자를 고쳤다. 이렇게 되는 거였다. 화장실에서 수진은 거울을 보고 조금 웃었다.', fx: { cash: 35, stress: { mom: -10 }, mem: '{m}, 수진이 계약서의 11을 12로 고쳤다. 숫자 하나를 바꾸는 데 4년이 걸렸다.' } },
+        { l: '서명한다', r: '도장이 마르기도 전에 일이 넘어왔다. 오래가고 싶다는 말은 11개월마다 갱신된다.', fx: { cash: 20, career: 1, stress: { mom: 12 } } },
+        { l: '"12개월로 고쳐 주세요"', r: '담당자가 전화를 세 통 하더니 숫자를 고쳤다. 이렇게 되는 거였다. 화장실에서 수진은 거울을 보고 조금 웃었다.', fx: { cash: 35, career: 3, stress: { mom: -10 }, mem: '{m}, 수진이 계약서의 11을 12로 고쳤다. 숫자 하나를 바꾸는 데 4년이 걸렸다.' } },
         { l: '생각해 보겠다고 한다', r: '저녁 내내 생각했다. 생각할 시간이 있는 사람은 회사뿐이었다.', fx: { stress: { mom: 7 }, need: { mom: { solo: 8 } } } }] },
       { key: 'mom2', img: 'img/out/mom2.jpg', t: '생일 케이크 값', at: 15.2, where: '회사 탕비실', snd: ['coins', 'fakelaugh'], b: '팀장 생일이라고 한 사람당 2만 원씩 걷는다. 수진의 생일은 지난주였다. 아무도 몰랐고, 수진도 말하지 않았다.', c: [
         { l: '2만 원을 낸다', r: '가장 작은 조각을 받았다. 접시는 수진이 씻었다. 초 하나를 몰래 챙겼다.', fx: { cash: -2, stress: { mom: 9 }, hurt: { mom: 4 } } },
         { l: '"저도 지난주였어요"', r: '정적 뒤에 누가 초를 다시 꽂았다. 팀장이 말했다. "그럼 같이 끄죠." 수진은 소원을 빌 시간이 모자랐다.', fx: { stress: { mom: -13 }, need: { mom: { bond: 18, food: 8 } }, mem: '{m}, 수진은 회사에서 남의 케이크에 제 초를 하나 꽂았다. 일주일 늦은 생일이었다.' } }] },
       { key: 'mom3', img: 'img/out/mom3.jpg', t: '"여사님"', at: 10.2, where: '물류회사 사무실', snd: ['ping', 'tsk'], b: '새로 온 스물여섯 살 주임이 수진을 "여사님"이라고 부른다. 다른 직원은 모두 "대리님", "주임님"이다. 수진은 이 일을 6년째 하고 있다.', c: [
-        { l: '"이수진 씨라고 불러 주세요"', r: '주임의 귀가 빨개졌다. 오후에 메신저가 왔다. "수진 님, 송장 처리 좀 가르쳐 주실 수 있을까요?"', fx: { stress: { mom: -11 }, need: { mom: { bond: 10 } } } },
+        { l: '"이수진 씨라고 불러 주세요"', r: '주임의 귀가 빨개졌다. 오후에 메신저가 왔다. "수진 님, 송장 처리 좀 가르쳐 주실 수 있을까요?"', fx: { career: 2, stress: { mom: -11 }, need: { mom: { bond: 10 } } } },
         { l: '웃고 넘긴다', r: '퇴근길 버스 창문에 비친 사람을 보며 여사님, 하고 불러 봤다. 아무도 대답하지 않았다.', fx: { stress: { mom: 10 }, hurt: { mom: 3 } } },
         { l: '"네, 도련님"', r: '사무실 전체가 3초 멈췄다가 터졌다. 호칭은 그날로 정리되었다.', fx: { stress: { mom: -15 }, repute: -1 } }] },
       { key: 'mom4', img: 'img/out/mom4.jpg', t: '보건실에서 온 전화', at: 13.6, where: '회사 창고', snd: ['phone', 'gasp'], b: '민준이 열이 38도라고 보건 선생님이 전화했다. 비상 연락처 1번은 엄마다. 2번 아빠는 회의 중이다. 회의는 늘 있다.', c: [
-        { l: '반차를 내고 달려간다', r: '민준은 이마에 손을 올리자마자 잠들었다. 반차 사유 칸에는 "개인 사정"이라고 적었다. 개인이 누구인지는 묻지 않았다.', fx: { cash: -12, stress: { mom: 6, son: -14 }, hurt: { son: -8 }, need: { son: { bond: 18 }, mom: { bond: 8 } } } },
+        { l: '반차를 내고 달려간다', r: '민준은 이마에 손을 올리자마자 잠들었다. 반차 사유 칸에는 "개인 사정"이라고 적었다. 개인이 누구인지는 묻지 않았다.', fx: { cash: -12, career: -1, stress: { mom: 6, son: -14 }, hurt: { son: -8 }, need: { son: { bond: 18 }, mom: { bond: 8 } } } },
         { l: '정호에게 "이번엔 당신이 가"라고 한다', r: '정호는 학교 정문을 못 찾아 한 바퀴를 돌았다. 민준이 말했다. "아빠가 온 거 처음이야." 정호는 그 말을 오래 들고 다녔다.', fx: { promo: -1, stress: { mom: -8, dad: 6, son: -10 }, need: { son: { bond: 16 }, dad: { bond: 16 } }, mem: '{m}, 정호가 처음으로 민준을 보건실에서 데려왔다. 정문은 후문 반대편에 있었다.' } },
         { l: '"조금만 누워 있으라고 해 주세요"', r: '퇴근까지 시계를 41번 봤다. 민준은 "괜찮았어"라고 했다. 누구한테 배운 말인지 알 것 같았다.', fx: { stress: { mom: 13, son: 8 }, hurt: { son: 7 } } }] },
       { key: 'mom5', img: 'img/out/mom5.jpg', t: '남의 실수', at: 16.2, where: '물류 창고', snd: ['slam', 'page'], b: '제주로 갈 상자 300개가 파주로 갔다. 송장을 바꾼 건 과장인데, 과장이 수진을 보며 말했다. "수진 씨가 확인을 했어야지."', c: [
-        { l: '"제가 다시 볼게요"', r: '두 시간 만에 300개를 다 찾았다. 과장은 보고서에 "신속한 대처"라고 적었다. 주어는 과장이었다.', fx: { cash: 8, stress: { mom: 14 } } },
-        { l: '송장 기록을 화면에 띄운다', r: '작성자 이름이 크게 떴다. 과장이 헛기침을 했다. 정호의 헛기침과 음이 같았다.', fx: { stress: { mom: -9 }, need: { mom: { bond: -5 } } } }] },
+        { l: '"제가 다시 볼게요"', r: '두 시간 만에 300개를 다 찾았다. 과장은 보고서에 "신속한 대처"라고 적었다. 주어는 과장이었다.', fx: { cash: 8, career: 1, stress: { mom: 14 } } },
+        { l: '송장 기록을 화면에 띄운다', r: '작성자 이름이 크게 떴다. 과장이 헛기침을 했다. 정호의 헛기침과 음이 같았다.', fx: { career: 2, stress: { mom: -9 }, need: { mom: { bond: -5 } } } }] },
       { key: 'mom6', img: 'img/out/mom6.jpg', t: '학부모 모임의 정보', at: 19.6, plan: ['meet'], where: '학교 앞 브런치 카페', snd: ['clink', 'fakelaugh'], b: '의대 보낸 엄마가 목소리를 낮췄다. "이거 진짜 아무한테도 말 안 했는데." 테이블의 여섯 명이 동시에 의자를 당겼다. 소수정예 특강, 첫 달 60만 원이다.', c: [
         { l: '바로 등록한다 (-60만)', r: '강의실에는 40명이 있었다. 소수정예의 소수는 전국 기준이었다. 성적은 조금 올랐다.', fx: { cash: -60, grade: { dau: 7 }, stress: { dau: 8, mom: 4 } } },
         { l: '"저희 애는 좀 쉬게 하려고요"', r: '테이블이 조용해졌다. 집에 가는 길에 두 엄마가 따로 문자를 보냈다. "사실 저도 그러고 싶어요."', fx: { repute: -2, stress: { mom: -10, dau: -8 }, need: { mom: { bond: 12 } } } },
@@ -160,7 +160,7 @@
   };
 
   const LAB = { sleep: '잠', food: '밥', bond: '정', solo: '혼자' };
-  const snap = () => { const S = G.S, o = { 통장: S.cash, 평판: S.repute, '승진 점수': S.promo }; for (const id of G.IDS) { const p = S.people[id], n = G.CAST[id].name; o[n + ' 스트레스'] = p.stress; o[n + ' 서운함'] = p.hurt; if (p.grade != null) o[n + ' 성적'] = p.grade; for (const k in LAB) o[`${n} ${LAB[k]}`] = p.need[k]; } return o; };
+  const snap = () => { const S = G.S, o = { 통장: S.cash, 평판: S.repute, '승진 점수': S.promo, '정규직 점수': S.career }; for (const id of G.IDS) { const p = S.people[id], n = G.CAST[id].name; o[n + ' 스트레스'] = p.stress; o[n + ' 서운함'] = p.hurt; if (p.grade != null) o[n + ' 성적'] = p.grade; for (const k in LAB) o[`${n} ${LAB[k]}`] = p.need[k]; } return o; };
   G.chooseOut = i => {
     const S = G.S, q = S.queue[0], [id, e] = find(q.key), c = e.c[i], a = snap(); S.queue.shift(); G.log('sys', `${G.CAST[id].name} · ${e.t}: ${c.l}`);
     G.applyFx(c.fx.mem ? Object.assign({}, c.fx, { mem: c.fx.mem.replace('{m}', G.mlabel()) }) : c.fx);

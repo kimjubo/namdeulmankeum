@@ -3,10 +3,10 @@
   const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
   const won = n => { const a = Math.abs(Math.round(n)), e = Math.floor(a / 10000), m = a % 10000; return (n < 0 ? '-' : '') + (e ? e + '억 ' : '') + (m || !e ? m.toLocaleString() + '만' : ''); };
   const N = id => G.CAST[id].name, J = s => esc(G.josa(s));
-  let speed = 3, paused = false, target = null, started = false, shop = false, last = 0, uiAt = 0, annSeen = -1, saidSeen = -1, saidT = 0, toastT = 0, overlay = null, soundHtml = '';
+  let speed = 3, paused = false, target = null, started = false, shop = false, last = 0, uiAt = 0, annSeen = -1, noteSeen = 0, saidSeen = -1, saidT = 0, toastT = 0, overlay = null, soundHtml = '';
   const cache = {};
   const put = (sel, html) => { if (cache[sel] === html && $(sel).innerHTML) return; cache[sel] = html; $(sel).innerHTML = html; };
-  const toast = t => { if (!t) return; if (/없다|모자란|닫혀|있다\.$|못했다|못한다/.test(t)) G.audio.no(); $('#toast').textContent = G.josa(t); toastT = performance.now() + 2600; };
+  const toast = t => { if (!t) return; if (/없다|모자란|닫혀|있다\.$|못했다|못한다/.test(t)) G.audio.no(); $('#toast').className = ''; $('#toast').textContent = G.josa(t); toastT = performance.now() + 2600; };
 
   const timeStr = h => { const m = Math.floor((h % 24) * 6) * 10; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
@@ -38,10 +38,17 @@
 
   /* ---------- 옆 패널 ---------- */
   const compare = () => { const l = G.level(), a = G.avg(), m = Math.max(l, a, 100); return `<ul class="cmp"><li>우리 집<u><i style="width:${l / m * 100}%"></i></u>${l}</li><li class="them">이웃 평균<u><i style="width:${a / m * 100}%"></i></u>${a}</li></ul><p class="sm">비교 대상: ${G.TIERS[G.S.tier].group}. 체면은 이 차이로 정해진다.</p>`; };
+  /* ---------- 두 가지 성공: 보이는 사다리와 숨은 꿈 ---------- */
+  const sign = d => `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : ''}${d}</span>`;
+  const rungs = (id, full) => { const l = G.ladder(id); return `<ol class="lad${full ? ' full' : ''}" aria-label="${N(id)}의 사다리, 4칸 중 ${l.r + 1}번째 칸 ${l.steps[l.r]}">${l.steps.map((s, i) => `<li class="${i < l.r ? 'past' : i === l.r ? 'now' : ''}"><u><i style="width:${i <= l.r ? 100 : i === l.r + 1 ? Math.round(l.f * 100) : 0}%"></i></u>${full ? `<span>${s}</span>` : ''}</li>`).join('')}</ol>`; };
+  const pips = id => { const d = G.S.dream[id], n = d.open ? G.DREAM_NEED : 3, v = d.done ? n : d.open ? d.go : d.clues.length; return `<span class="pips" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</span>`; };
+  const dreamLine = id => { const d = G.S.dream[id], D = G.DREAM[id]; return d.done ? `<b>${D.name}</b> 이루었다` : d.open ? `<b>${D.name}</b> ${d.go}/${G.DREAM_NEED}` : `<b>???</b> 단서 ${d.clues.length}/3`; };
+  const succ = id => { const l = G.ladder(id), p = G.S.people[id], tired = !G.isKid(id) && G.tired(p) < 1; return `<section class="succ"><p class="k">남들이 정한 성공 <b>${l.steps[l.r]}</b>${l.d == null ? '' : ` <em>지난달 ${sign(l.d)}</em>`}</p>${rungs(id)}<p class="sm">${esc(l.next)}${tired ? '. <b class="dn">지쳐서 일이 절반만 인정된다</b>' : ''}</p><p class="k">본인이 원하는 것 ${dreamLine(id)} ${pips(id)}</p><button data-a="book">수첩 펴기</button></section>`; };
+  const book = () => dlg('wide', `<h2>수첩</h2><p style="margin:0">막대는 남들이 정한 성공, 동그라미는 본인이 원하는 것이다. 둘 다 고르기에는 저녁이 모자란다.\n꿈의 단서는 친밀한 사람이 다정하게 말을 걸 때, 같이 저녁을 먹을 때, 바깥에서 속마음을 드러낼 때 나온다.</p><div class="book">${G.IDS.map(id => { const l = G.ladder(id), d = G.S.dream[id], D = G.DREAM[id]; return `<section><h3><img class="av" src="${G.CAST[id].face}" alt="">${N(id)}</h3><div><p class="k"><b>${l.steps[l.r]}</b>${l.d == null ? '' : ` <em>지난달 ${sign(l.d)}</em>`}</p>${rungs(id, 1)}<p class="sm">${esc(l.next)}. ${l.how}.</p></div><div class="own"><p class="k">${dreamLine(id)} ${pips(id)}</p>${d.clues.length ? `<ul>${d.clues.slice(0, 3).map(c => `<li>${esc(D.clue[c])}</li>`).join('')}</ul>` : ''}<p class="sm">${d.done ? '스트레스가 덜 쌓이고, 일과 공부가 더 잘된다.' : d.open ? D.how + '. 이루면 일과 공부도 더 잘된다.' : d.clues.length ? '단서가 세 개 모이면 이어진다.' : '아직 아무도 모른다.'}</p></div></section>`; }).join('')}</div><div class="row"><button class="go" data-a="closeo">덮는다</button></div>`);
   const panel = () => {
     const S = G.S, id = S.sel, p = S.people[id], tabs = `<div class="tabs">${G.IDS.map(i => `<button data-a="sel" data-v="${i}" aria-pressed="${i === id}">${N(i)}</button>`).join('')}</div>`;
     if (S.phase === 'day') {
-      let h = `<div class="who1"><img class="pf big" src="${G.CAST[id].face}" alt="${G.CAST[id].full} 얼굴"><div><h2>${G.CAST[id].full} <span class="sm">${G.CAST[id].age}세 · ${id === 'dad' && S.title === '부장' ? '중견기업 부장' : G.CAST[id].job}</span></h2><p class="sm">${G.CAST[id].trait}${p.grade != null ? ` · 성적 ${Math.round(p.grade)}` : ''}</p></div></div>`;
+      let h = `<div class="who1"><img class="pf big" src="${G.CAST[id].face}" alt="${G.CAST[id].full} 얼굴"><div><h2>${G.CAST[id].full} <span class="sm">${G.CAST[id].age}세 · ${G.isKid(id) ? G.CAST[id].job : (id === 'dad' ? '중견기업 ' : '물류회사 ') + G.LADDER[id].steps[S.rung[id]]}</span></h2><p class="sm">${G.CAST[id].trait}${p.grade != null ? ` · 성적 ${Math.round(p.grade)}` : ''}</p></div></div>`;
       if (p.ills.length) h += `<p class="ill">${p.ills.map(k => `<b>${G.ILLS[k].name}</b> ${G.ILLS[k].desc}`).join('<br>')}<br>일과에서 병원을 고르면 하나씩 낫는다.</p>`;
       if (p.away) h += `<h3>${esc(p.away.label)}</h3><p>${timeStr(p.away.to)}쯤 돌아온다. 돌아와야 말을 걸 수 있다.</p>`;
       else {
@@ -49,6 +56,7 @@
         if (G.isKid(id)) acts.push(['study', '공부']); if (S.goods.massage) acts.push(['massage', '안마의자']);
         h += `<h3>시키기 <span class="sm">무료. 지도의 가구를 눌러도 된다</span></h3><div class="chips">${acts.map(([k, l]) => `<button data-a="cmd" data-v="${k}">${l}</button>`).join('')}</div>`;
       }
+      h += succ(id);
       const others = G.IDS.filter(i => i !== id); if (!others.includes(target)) target = others[0];
       h += `<h3>말 걸기 <span class="sm">저녁 시간 1칸</span></h3><div class="chips">${others.map(i => `<button data-a="tgt" data-v="${i}" aria-pressed="${i === target}" ${i === target ? 'style="background:var(--ink);color:#fff"' : ''}>${N(i)}에게</button>`).join('')}</div>`;
       const err = G.canTalk(id, target), r = G.rel(id, target);
@@ -60,7 +68,7 @@
     if (S.phase === 'plan') {
       const set = G.PLANS[G.isWeekend() ? 'end' : 'week'][id];
       const sum = G.IDS.reduce((a, i) => a + (G.planOf(i).cash || 0), 0), home = G.IDS.filter(i => (G.planOf(i).end || 0) <= 19).length, trip = G.IDS.filter(i => S.plan[i] === 'trip').length;
-      return put('#panel', `<h2>${G.MONTHS[S.month]}의 하루 짜기</h2><p class="sm">하루가 한 달을 대표한다. ${G.isWeekend() ? '이번에는 주말이다.' : '퇴근과 하교 뒤 무엇을 할지 고른다.'}</p>${tabs}${p.ills.length ? `<p class="ill">앓는 중: <b>${p.ills.map(k => G.ILLS[k].name).join(', ')}</b></p>` : ''}<div class="opts">${Object.entries(set).map(([k, o]) => `<button class="opt" data-a="plan" data-v="${k}" aria-pressed="${S.plan[id] === k}"><b>${o.label}</b><span>${o.note}</span></button>`).join('')}</div><p style="margin-top:10px">일과 수입·지출 <b>${won(sum)}</b> · 저녁 7시에 집에 있는 사람 <b>${home}명</b>${trip && trip < 4 ? `<br>나들이는 넷이 다 골라야 한다 (현재 ${trip}명)` : ''}</p><div class="row"><button data-a="shop">이사·쇼핑</button><button class="go" data-a="day">하루 시작</button></div><h3>체면</h3>${compare()}`);
+      return put('#panel', `<h2>${G.MONTHS[S.month]}의 하루 짜기</h2><p class="sm">하루가 한 달을 대표한다. ${G.isWeekend() ? '이번에는 주말이다.' : '퇴근과 하교 뒤 무엇을 할지 고른다.'}</p>${tabs}${p.ills.length ? `<p class="ill">앓는 중: <b>${p.ills.map(k => G.ILLS[k].name).join(', ')}</b></p>` : ''}<div class="opts">${Object.entries(set).filter(([k]) => k !== 'dream' || S.dream[id].open).map(([k, o]) => `<button class="opt${k === 'dream' ? ' dream' : ''}" data-a="plan" data-v="${k}" aria-pressed="${S.plan[id] === k}"><b>${o.label}</b><span>${o.note}</span></button>`).join('')}</div><p style="margin-top:10px">일과 수입·지출 <b>${won(sum)}</b> · 저녁 7시에 집에 있는 사람 <b>${home}명</b>${trip && trip < 4 ? `<br>나들이는 넷이 다 골라야 한다 (현재 ${trip}명)` : ''}</p><div class="row"><button data-a="shop">이사·쇼핑</button><button class="go" data-a="day">하루 시작</button></div>${succ(id)}<h3>체면</h3>${compare()}`);
     }
     put('#panel', `<h2>${G.MONTHS[S.month]}</h2>${compare()}`);
   };
@@ -104,11 +112,11 @@
   };
   const ledger = () => {
     const x = G.S.settle, rows = x.season ? x.sum : x.rows, tot = rows.reduce((a, r) => a + r[1], 0);
-    return dlg('', `<h2>${x.season ? G.SEASONS[Math.floor(G.S.month / 3)] + ' 계절 정산' : G.MONTHS[G.S.month] + ' 가계부'}</h2><table class="led">${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="${v < 0 ? 'm' : ''}">${won(v)}</td></tr>`).join('')}<tr class="t"><td>${x.season ? '석 달 동안 남은 것' : '이달에 남은 것'}</td><td class="${tot < 0 ? 'm' : ''}">${won(tot)}</td></tr></table><p>통장 ${won(G.S.cash)}, 체면 ${x.face}점.${x.over ? `\n모자란 돈은 대출로 메웠다. 대출이 ${won(x.over + 100)} 늘었다.` : ''}</p><div class="row"><button class="go" data-a="next">${G.S.month === 11 ? '한 해를 마친다' : '다음 달로'}</button></div>`);
+    return dlg('', `<h2>${x.season ? G.SEASONS[Math.floor(G.S.month / 3)] + ' 계절 정산' : G.MONTHS[G.S.month] + ' 가계부'}</h2><table class="led">${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="${v < 0 ? 'm' : ''}">${won(v)}</td></tr>`).join('')}<tr class="t"><td>${x.season ? '석 달 동안 남은 것' : '이달에 남은 것'}</td><td class="${tot < 0 ? 'm' : ''}">${won(tot)}</td></tr></table><p>통장 ${won(G.S.cash)}, 체면 ${x.face}점.${x.over ? `\n모자란 돈은 대출로 메웠다. 대출이 ${won(x.over + 100)} 늘었다.` : ''}</p><ul class="mon">${G.IDS.map(id => { const l = G.ladder(id); return `<li><b>${N(id)}</b> ${l.steps[l.r]}${l.d == null ? '' : ' ' + sign(l.d)}${rungs(id)}</li>`; }).join('')}</ul><div class="row"><button class="go" data-a="next">${G.S.month === 11 ? '한 해를 마친다' : '다음 달로'}</button></div>`);
   };
   const ending = () => {
     const r = G.records();
-    return dlg('wide', `<h2>두 장의 기록</h2><p style="margin:0">두 장은 합산되지 않습니다. 환산 비율을 문의하셔도 관리사무소는 모릅니다.</p><div class="recs"><section class="rec pub"><h3>남들이 보는 기록</h3><dl>${r.pub.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></section><section class="rec mem"><h3>가족이 기억하는 기록</h3><ol>${r.mem.map(m => `<li>${esc(m.t)}</li>`).join('') || '<li>적힌 것이 없다. 모두 바빴다.</li>'}</ol><h4>말하지 않은 것</h4><ol>${r.unsaid.map(t => `<li>${J(t)}</li>`).join('')}</ol><h4>방송이 없던 순간: ${r.silent}번</h4></section></div><div class="row"><button class="go" data-a="new">새로운 한 해를 산다</button></div>`);
+    return dlg('wide', `<h2>두 장의 기록</h2><p style="margin:0">두 장은 합산되지 않습니다. 환산 비율을 문의하셔도 관리사무소는 모릅니다.</p><div class="recs"><section class="rec pub"><h3>남들이 보는 기록</h3><dl>${r.pub.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></section><section class="rec mem"><h3>가족이 기억하는 기록</h3><ol>${r.mem.map(m => `<li>${esc(m.t)}</li>`).join('') || '<li>적힌 것이 없다. 모두 바빴다.</li>'}</ol><h4>본인이 원하던 것: ${r.own}명이 이루었다</h4><ol>${r.dreams.map(t => `<li>${J(t)}</li>`).join('')}</ol><h4>말하지 않은 것</h4><ol>${r.unsaid.map(t => `<li>${J(t)}</li>`).join('')}</ol><h4>방송이 없던 순간: ${r.silent}번</h4></section></div><div class="row"><button class="go" data-a="new">새로운 한 해를 산다</button></div>`);
   };
   const shopUi = () => {
     const S = G.S;
@@ -121,14 +129,18 @@
     if (!started) h = dlg('title', `<h2>남들만큼</h2><p>많은 걸 바란 게 아닙니다. 그저 남들만큼만.\n101동의 네 식구와 3월부터 이듬해 2월까지, 한 해를 삽니다.</p><ul><li>매달 하루의 일과를 짜고, 집에서 벌어지는 일을 지켜봅니다.</li><li>저녁 시간은 하루 3칸, 가족은 넷입니다. 늘 한 칸이 모자랍니다.</li><li>체면은 우리 집이 아니라 이웃 평균이 정합니다.</li></ul><div class="row"><button class="go" data-a="new">입주하기</button>${slotBtns()}</div>`);
     else if (overlay === 'load') h = dlg('', `<h2>불러오기</h2><p>${slots().length ? '지금까지의 진행은 사라지고 저장한 시점으로 돌아간다. 현실에는 없는 기능이다.' : '저장된 기록이 없다.'}</p><div class="row">${slotBtns()}<button data-a="closeo">닫기</button></div>`);
     else if (overlay === 'sound') h = soundHtml;
+    else if (overlay === 'book') h = book();
     else if (S.queue.length) {
       const q = S.queue[0]; if (breakSeen !== q) { breakSeen = q; }
       if (q.kind === 'ext') { const e = G.EXTRA[q.key]; h = dlg('ext', `<p style="margin:0">뜻밖의 일</p><h2>${esc(e.t)}</h2><p>${esc(e.b)}</p><div class="opts">${e.c.map((c, i) => `<button class="opt" data-a="ext" data-v="${i}"><b>${esc(c.l)}</b></button>`).join('')}</div>`); }
       else if (q.kind === 'out') { const [id, e] = G.outside(q.key); h = dlg('out', `<img class="scene" src="${e.img}" alt=""><div class="whom"><img class="av" src="${G.CAST[id].face}" alt=""><span><b>${G.CAST[id].full}</b> · ${esc(e.where)}</span></div><h2>${esc(e.t)}</h2><p>${esc(e.b)}</p><div class="opts">${e.c.map((c, i) => `<button class="opt" data-a="out" data-v="${i}"><b>${esc(c.l)}</b></button>`).join('')}</div>`); }
+      else if (q.kind === 'dream') { const D = G.DREAM[q.id], d = S.dream[q.id]; h = dlg('dream', `<div class="whom"><img class="pf big" src="${G.CAST[q.id].face}" alt=""><span><b>${G.CAST[q.id].full}</b><br>단서 세 개가 이어졌다</span></div><h2>${esc(D.name)}</h2><p>${esc(D.b)}</p><ul class="clues">${d.clues.slice(0, 3).map(c => `<li>${esc(D.clue[c])}</li>`).join('')}</ul><div class="opts"><button class="opt" data-a="dream" data-v="0"><b>"해 봐"라고 한다</b><span>꿈 1/${G.DREAM_NEED}에서 시작 · ${D.cost}</span></button><button class="opt" data-a="dream" data-v="1"><b>"지금은 때가 아니야"라고 한다</b><span>사다리는 그대로 · ${N(q.id)} 서운함 +12</span></button></div>`); }
+      else if (q.kind === 'dreamdone') h = dlg('dream done', `<img class="scene" src="${G.DREAM[q.id].img}" alt=""><p style="margin:0">${N(q.id)}의 꿈이 이루어졌다</p><h2>${esc(q.t)}</h2><p>${esc(q.b)}</p><ul class="eff"><li class="up">${N(q.id)} 스트레스 크게 감소</li><li class="up">서운함 -20</li><li class="up">일과 공부 효과 1.5배</li></ul><div class="row"><button class="go" data-a="ok">계속</button></div>`);
+      else if (q.kind === 'rung') h = dlg('up', `<p style="margin:0">${N(q.id)}, 사다리 한 칸 위로</p><h2>${esc(q.t)}</h2>${rungs(q.id, 1)}<p>${esc(q.b)}</p><div class="row"><button class="go" data-a="ok">계속</button></div>`);
       else if (q.out) h = dlg('out', `<img class="scene" src="${G.outside(q.out)[1].img}" alt=""><h2>${esc(q.t)}</h2><p>${esc(q.b)}</p>${q.eff.length ? `<ul class="eff">${q.eff.map(x => `<li class="${x.good ? 'up' : 'dn'}">${esc(x.t)}</li>`).join('')}</ul>` : ''}<div class="row"><button class="go" data-a="ok">계속</button></div>`);
       else h = dlg(q.kind, `${q.id ? `<p style="margin:0">${N(q.id)}의 스트레스가 한계에 닿았다.</p>` : ''}<h2>${esc(q.t)}</h2>${q.q ? `<p class="q">${esc(q.q)}</p>` : ''}<p>${J(q.b)}</p>${q.ill ? `<div class="dx"><b>진단서: ${G.ILLS[q.ill].name}</b><br>${G.ILLS[q.ill].desc}<br><i>${G.ILLS[q.ill].say}</i></div>` : ''}<div class="row"><button class="go" data-a="ok">${q.kind === 'break' ? '그래도 내일은 온다' : '계속'}</button></div>`);
     }
-    else if (S.phase === 'event') { const e = G.EVENTS[S.month]; h = dlg('', `<p style="margin:0">${G.MONTHS[S.month]}</p><h2>${e.t}</h2><p>${esc(e.b)}</p><div class="opts">${e.c.map((c, i) => `<button class="opt" data-a="ev" data-v="${i}"><b>${esc(c.l)}</b></button>`).join('')}</div>`); }
+    else if (S.phase === 'event') { const e = G.EVENTS[S.month]; h = dlg('', `<p style="margin:0">${G.MONTHS[S.month]}</p><h2>${e.t}</h2><p>${esc(e.b)}</p>${e.promo ? `<p><b>정호가 부장이 될 가능성 ${G.promoOdds()}%</b></p>` : e.exam ? `<p><b>지금 서연의 예상 결과: ${G.LADDER.dau.steps[G.rungOf('dau')]}</b></p>` : ''}<div class="opts">${e.c.map((c, i) => `<button class="opt" data-a="ev" data-v="${i}"><b>${esc(c.l)}</b></button>`).join('')}</div>`); }
     else if (S.phase === 'holiday') h = holiday();
     else if (S.phase === 'settle') h = ledger();
     else if (S.phase === 'end') h = ending();
@@ -142,17 +154,17 @@
 
   const refresh = () => { top(); cards(); panel(); log(); modal(); };
   const auto = () => G.save('auto');
-  const reset = () => { G.audio.reset(); annSeen = -1; saidSeen = G.S.said ? G.S.said.n : -1; for (const k in cache) delete cache[k]; $('#sub').textContent = ''; paused = false; shop = false; overlay = null; target = null; started = true; refeed(); };
+  const reset = () => { G.audio.reset(); annSeen = -1; noteSeen = G.S.note ? G.S.note.n : 0; saidSeen = G.S.said ? G.S.said.n : -1; for (const k in cache) delete cache[k]; $('#sub').textContent = ''; paused = false; shop = false; overlay = null; target = null; started = true; refeed(); };
   const A = {
     new: () => { G.newGame(); reset(); G.audio.play('chime'); auto(); }, load: v => { if (G.load(v)) { reset(); toast('불러왔다.'); } else toast('불러오지 못했다.'); },
     save: () => toast(G.save('manual') ? '저장했다. 되돌릴 수 있는 삶이다.' : '이 브라우저에서는 저장할 수 없다.'),
     feed: v => { feedTab = v; refeed(); }, fresh: () => { $('#log').scrollTop = 0; unseen = 0; jump(); },
-    loadmenu: () => { overlay = 'load'; }, closeo: () => { overlay = null; }, sound: () => { soundHtml = soundUi(); overlay = 'sound'; }, mute: () => { G.audio.muted = !G.audio.muted; G.audio.save(); soundHtml = soundUi(); }, sample: v => G.audio.play(v, { id: v === 'laugh' ? 'son' : v === 'cough' ? 'dad' : v === 'sigh' ? 'mom' : undefined, gap: .3 }),
+    loadmenu: () => { overlay = 'load'; }, closeo: () => { overlay = null; }, book: () => { overlay = 'book'; }, dream: v => G.chooseDream(+v), sound: () => { soundHtml = soundUi(); overlay = 'sound'; }, mute: () => { G.audio.muted = !G.audio.muted; G.audio.save(); soundHtml = soundUi(); }, sample: v => G.audio.play(v, { id: v === 'laugh' ? 'son' : v === 'cough' ? 'dad' : v === 'sigh' ? 'mom' : undefined, gap: .3 }),
     speed: v => { if (+v) { speed = +v; paused = false; } else paused = !paused; }, sel: v => { G.S.sel = v; }, tgt: v => { target = v; },
     cmd: v => { const e = G.command(G.S.sel, v); toast(e); }, talk: v => toast(G.startTalk(G.S.sel, target, v)), pick: () => toast(G.pickup(G.S.sel, target)),
     plan: v => { G.S.plan[G.S.sel] = v; }, shop: () => { shop = true; }, shopx: () => { shop = false; }, day: () => { auto(); G.startDay(); paused = false; },
     move: v => toast(G.move(+v)), car: v => toast(G.buyCar(+v)), buy: v => toast(G.buy(v)),
-    ok: () => { if (G.S.queue[0] && !['ext', 'out'].includes(G.S.queue[0].kind)) G.S.queue.shift(); }, out: v => G.chooseOut(+v), ext: v => G.chooseExt(+v), ev: v => G.chooseEvent(+v), next: () => { G.nextMonth(); auto(); },
+    ok: () => { if (G.S.queue[0] && !['ext', 'out', 'dream'].includes(G.S.queue[0].kind)) G.S.queue.shift(); }, out: v => G.chooseOut(+v), ext: v => G.chooseExt(+v), ev: v => G.chooseEvent(+v), next: () => { G.nextMonth(); auto(); },
     seat: v => { const H = G.S.hol; v = +v; if (H.sel == null) H.sel = v; else { const e = G.holSwap(H.sel, v); H.sel = null; if (e) { H.log.push(e); if (H.log.length > 7) H.log.shift(); } } },
     hbegin: () => G.holBegin(), card: v => { const e = G.holPlay(+v); if (e) G.S.hol.log.push(e); }, hend: () => G.holEnd(), hleave: () => G.holLeave()
   };
@@ -177,6 +189,7 @@
     G.draw(t / 1000); G.audio.frame(speed, paused || !!overlay, started);
     $('#ff').hidden = !(started && !paused && !overlay && empty() && !G.S.queue.length);
     const sd = G.S.said; if (sd && sd.n !== saidSeen) { saidSeen = sd.n; saidT = t + 5200; $('#sub').innerHTML = `${N(sd.id)}: ${esc(sd.t)}<i>(${esc(sd.inner)})</i>`; } else if ((t > saidT || !sd) && $('#sub').innerHTML) $('#sub').textContent = '';
+    const nt = G.S.note; if (nt && nt.n !== noteSeen && !G.S.queue.length) { noteSeen = nt.n; toastT = t + 3600; $('#toast').className = 'note'; $('#toast').textContent = nt.t; G.audio.play('page', { gap: .3 }); }
     if (t > toastT && $('#toast').textContent) $('#toast').textContent = '';
     if (t - uiAt > 200) { uiAt = t; refresh(); }
     requestAnimationFrame(loop);

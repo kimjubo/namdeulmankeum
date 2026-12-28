@@ -247,6 +247,9 @@
       else if (q0.late) seq(['phone', 0], ['gasp', 1.4, { id: 'mom' }]);
       else if (q0.ext) (q0.ext === 'gang' ? [() => play('slam'), () => seq(['slurp', 0], ['chew', .7], ['relief', 1.2, { id: 'son' }]), () => seq(['open', 0], ['shut', .4])] : q0.ext === 'phish' ? [() => seq(['calc', 0], ['loss', 1]), () => seq(['knock', 0], ['giggle', .8, { id: 'dau' }]), () => seq(['cough', 0, { id: 'dad' }], ['laugh', 1.1, { id: 'mom' }], ['giggle', 1.5, { id: 'son' }])] : [() => play('stamp'), () => seq(['splash', 0], ['coins', .8]), () => seq(['shut', 0], ['cough', .7, { id: 'dad' }])])[q0.pick]();
       else if (q0.kind === 'break') { const k = X.people[q0.id].mood; play('sting'); if (k && BREAK[k.key]) BREAK[k.key](q0.id); }
+      else if (q0.kind === 'rung') seq(['stamp', 0], ['chime', .4]);
+      else if (q0.kind === 'dream') seq(['page', 0], ['page', .5], ['relief', 1, { id: q0.id }]);
+      else if (q0.kind === 'dreamdone') { play('wake'); play('laugh', { id: q0.id, at: 1 }); }
       else if (q0.kind === 'wake') { play('wake'); play('relief', { id: q0.id, at: .7 }); }
       else if (q0.kind === 'up') seq(['elevator', 0], ['fakelaugh', 1.3, { id: 'dad' }], ['sigh', 3, { id: 'mom' }]); else if (q0.kind === 'down') seq(['elevator', 0], ['relief', 1.3, { id: 'dad' }]);
       else if (EVENT[q0.t]) EVENT[q0.t]();
