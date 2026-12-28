@@ -127,7 +127,7 @@
     r.pub.splice(r.pub.findIndex(x => x[0] === '가장의 직함') + 1, 0, ['수진의 직함', G.LADDER.mom.steps[S.rung.mom]]);
     swap('가장의 직함', ['정호의 직함', G.LADDER.dad.steps[S.rung.dad]]); swap('둘째 성적', ['둘째', `${G.LADDER.son.steps[G.rungOf('son')]}, 상위 ${Math.max(1, Math.round(100 - S.people.son.grade))}%`]);
     r.pub.push(['맨 위 칸에 오른 사람', `${t.pub.length}명 (${nm(t.pub)})`]);
-    r.dreams = G.IDS.map(id => { const d = S.dream[id], D = G.DREAM[id], n = G.CAST[id].name; return d.done ? `${n}, ${D.name}. 이루었다.` : d.open ? `${n}, ${D.name}. ${d.back < 0 && !d.go ? '때가 아니라는 말을 들었다.' : `${d.go}/${NEED}에서 해가 바뀌었다.`}` : d.clues.length ? `${n}, ${d.clues.length === 1 ? '단서 하나' : '단서 둘'}를 남겼다. 더 묻는 사람이 없었다.` : `${n}, 바라는 것이 있었는지 아무도 모른다.`; });
+    r.dreams = G.IDS.map(id => { const d = S.dream[id], D = G.DREAM[id], n = G.CAST[id].name; return d.done ? `${n}, ${D.name}. 이루었다.` : d.open ? `${n}, ${D.name}. ${d.back < 0 && !d.go ? '때가 아니라는 말을 들었다.' : `${d.go}/${NEED}에서 해가 바뀌었다.`}` : d.clues.length ? `${n}, ${d.clues.length === 1 ? '단서 하나를' : '단서 둘을'} 남겼다. 더 묻는 사람이 없었다.` : `${n}, 바라는 것이 있었는지 아무도 모른다.`; });
     r.own = t.own.length; return r;
   };
 })();

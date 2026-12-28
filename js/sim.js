@@ -508,7 +508,7 @@
     S.season = S.season.concat(all);
     S.settle = { rows: all, over, season: S.month % 3 === 2, face: Math.round(G.face()) };
     if (S.settle.season) {
-      const m = {}; for (const [k, v] of S.season) { const kk = /월급|야근|대리|연장|부업|특근/.test(k) ? '벌어 온 돈' : /학원|독서실|특강|대비반|과외|태권도/.test(k) ? '교육비' : k; m[kk] = (m[kk] || 0) + v; }
+      const m = {}; for (const [k, v] of S.season) { const kk = /월급|야근|대리|연장|부업|특근/.test(k) ? '벌어 온 돈' : /학원|독서실|특강|대비반|과외|태권도|종합반|등록금|합기도/.test(k) ? '교육비' : k; m[kk] = (m[kk] || 0) + v; }
       S.settle.sum = Object.entries(m); S.season = [];
     }
   };
@@ -527,7 +527,7 @@
       G.say(up ? `${G.TIERS[S.tier].floor}층 입주를 다시 한번 축하드립니다. 새 비교 대상은 "${G.TIERS[S.tier].group}"입니다. 현재 체면은 ${f}점입니다. 집은 그대로입니다.` : `수군거림이 끝났습니다. 새 이웃의 평균이 낮아 체면이 ${f}점으로 조정되었습니다. 가구는 하나도 바뀌지 않았습니다.`);
       S.queue.push({ kind: up ? 'up' : 'down', t: up ? '비교 대상이 바뀌었습니다' : '비교 대상이 바뀌었습니다', b: up ? `${G.TIERS[S.tier].floor}층의 아침. 엘리베이터에서 만난 이웃이 물었다. "아, 새로 오셨구나. 전세세요?"\n\n우리 집 수준 ${G.level()}, 이웃 평균 ${G.avg()}. 체면 ${f}점.` : `한 달 동안 모두가 이유를 궁금해했다. 그다음 달에는 아무도 기억하지 못했다.\n\n우리 집 수준 ${G.level()}, 이웃 평균 ${G.avg()}. 체면 ${f}점.` });
     }
-    G.log('chat', G.NEIGHBOR[(S.month - 1) % G.NEIGHBOR.length], { g: G.TIERS[S.tier].group, like: 20 + S.month * 7 });
+    G.log('chat', G.NEIGHBOR[(S.month - 1 + ((S.year || 1) - 1) * 5) % G.NEIGHBOR.length], { g: G.TIERS[S.tier].group, like: 20 + S.month * 7 });
     G.runLater();
     const f = G.face();
     if (!S.queue.length && f < 25 && S.month % 2) G.say('이웃 평균이 상승했습니다. 귀댁은 가만히 계셨으므로 자동으로 뒤처졌습니다.');

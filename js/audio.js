@@ -242,11 +242,13 @@
     // 사건 창, 정산, 추석
     if (q0 !== prev.q && q0 && !first) {
       if (q0.kind === 'out') seq(...G.outside(q0.key)[1].snd.map((k, i) => [k, i * .7, /^(cough|laugh|giggle|gasp|sob|tsk|yawn|fakelaugh)$/.test(k) ? { id: q0.id } : {}]));
-      else if (q0.kind === 'rival') seq(...{ 1: [['elevator', 0], ['fakelaugh', .9, { id: 'mom' }]], 2: [['ping', 0], ['giggle', .8, { id: 'son' }]], 4: [['engine', 0], ['fakelaugh', 1, { id: 'dad' }]], 5: [['elevator', 0], ['page', .9]], 7: [['page', 0], ['sob', .8, { id: 'dau' }]], 10: [['page', 0], ['cough', .8, { id: 'dad' }]] }[q0.m]);
+      else if (q0.kind === 'rival') seq(...{ 1: [['elevator', 0], ['fakelaugh', .9, { id: 'mom' }]], 2: [['ping', 0], ['giggle', .8, { id: 'son' }]], 4: [['engine', 0], ['fakelaugh', 1, { id: 'dad' }]], 5: [['elevator', 0], ['page', .9]], 7: [['page', 0], ['sob', .8, { id: 'dau' }]], 10: [['page', 0], ['cough', .8, { id: 'dad' }]] }[q0.m] || [['ping', 0]]);
       else if (q0.rival) { play('page'); if (q0.truth) play('relief', { id: q0.rival, at: .5 }); }
       else if (q0.out) { const e = q0.eff.find(x => x.t === G.CAST[q0.id].name + ' 스트레스' || x.t.startsWith(G.CAST[q0.id].name + ' 스트레스')); play('page'); play(e && !e.good ? 'grumble' : q0.id === 'son' || q0.id === 'dau' ? 'giggle' : 'relief', { id: q0.id, at: .5 }); }
-      else if (q0.kind === 'ext') seq(...{ gang: [['engine', 0], ['engine', .5], ['laugh', 1.5, { id: 'cousin' }], ['ping', 2.6]], phish: [['ping', 0], ['ping', .45], ['gasp', 1, { id: 'mom' }]], layoff: [['ping', 0], ['page', .5], ['stamp', 1]] }[q0.key]);
+      else if (q0.kind === 'ext') seq(...{ gang: [['engine', 0], ['engine', .5], ['laugh', 1.5, { id: 'cousin' }], ['ping', 2.6]], phish: [['ping', 0], ['ping', .45], ['gasp', 1, { id: 'mom' }]], layoff: [['ping', 0], ['page', .5], ['stamp', 1]], leak: [['splash', 0], ['splash', .8]], parent: [['phone', 0], ['gasp', 1.2, { id: 'dad' }]] }[q0.key]);
       else if (q0.late) seq(['phone', 0], ['gasp', 1.4, { id: 'mom' }]);
+      else if (q0.ext === 'leak') [() => play('page'), () => seq(['knock', 0], ['relief', .9, { id: 'dad' }]), () => play('coins')][q0.pick]();
+      else if (q0.ext === 'parent') [() => play('coins'), () => play('relief', { id: 'dau' }), () => play('sigh', { id: 'dad' })][q0.pick]();
       else if (q0.ext) (q0.ext === 'gang' ? [() => play('slam'), () => seq(['slurp', 0], ['chew', .7], ['relief', 1.2, { id: 'son' }]), () => seq(['open', 0], ['shut', .4])] : q0.ext === 'phish' ? [() => seq(['calc', 0], ['loss', 1]), () => seq(['knock', 0], ['giggle', .8, { id: 'dau' }]), () => seq(['cough', 0, { id: 'dad' }], ['laugh', 1.1, { id: 'mom' }], ['giggle', 1.5, { id: 'son' }])] : [() => play('stamp'), () => seq(['splash', 0], ['coins', .8]), () => seq(['shut', 0], ['cough', .7, { id: 'dad' }])])[q0.pick]();
       else if (q0.kind === 'break') { const k = X.people[q0.id].mood; play('sting'); if (k && BREAK[k.key]) BREAK[k.key](q0.id); }
       else if (q0.kind === 'rung') seq(['stamp', 0], ['chime', .4]);
