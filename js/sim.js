@@ -399,6 +399,7 @@
       G.remember(`${G.mlabel()}의 밤, ${G.CAST[p.id].name}이(가) 말없이 ${G.CAST[seg.pick].name}을(를) 데리러 왔다. 차 안은 따뜻했다.`, 'pick' + p.id + seg.pick);
       return;
     }
+    if (seg.errand) return; // 잠깐 나갔다 온 것이라 일과 효과는 없다
     const o = G.planOf(p.id);
     if (o.cash) G.money(o.cash, `${G.CAST[p.id].name} ${o.label}`);
     if (o.promo) S.promo += o.promo;
