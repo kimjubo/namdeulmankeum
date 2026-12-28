@@ -3,9 +3,9 @@
   const LAST = 3, NEED = 5, clamp = G.clamp;
   G.DREAM_NEED = NEED;
   G.LADDER = {
-    dad: { steps: ['차장', '실무 책임자', '부장 후보', '부장'], at: [0, 5, 10], pay: [0, 10, 20, 60], how: '야근·회식·특근으로 오른다. 마지막 칸은 12월 인사 발표가 정한다', up: [null,
+    dad: { steps: ['차장', '실무 책임자', '부장 후보', '부장'], at: [0, 5, 10], pay: [0, 10, 20, 60], how: '야근·회식·특근으로 오른다. 마지막 칸은 12월 승진 심사가 정한다', up: [null,
       '직함 뒤에 괄호가 하나 생겼다. 차장(실무 책임자). 괄호 안의 일은 모두 정호의 것이다. 매달 10만 원이 더 들어온다.',
-      '부장님이 정호를 "우리 사람"이라고 불렀다. 우리가 누구인지는 묻지 않았다. 매달 20만 원이 더 들어온다. 이제 12월 발표만 남았다.'] },
+      '부장님이 정호를 "우리 사람"이라고 불렀다. 우리가 누구인지는 묻지 않았다. 매달 20만 원이 더 들어온다. 이제 12월 심사만 남았다.'] },
     mom: { steps: ['11개월 계약직', '12개월 계약', '정규직', '팀장'], at: [0, 4, 10, 17], pay: [0, 15, 45, 80], how: '연장근무·부업과 할 말을 하는 순간에 오른다', up: [null,
       '계약서의 숫자가 11에서 12로 바뀌었다. 한 달 차이로 퇴직금이라는 단어가 생겼다. 매달 15만 원이 더 들어온다.',
       '사원증의 끈 색이 바뀌었다. 6년 동안 같은 문을 다른 색으로 드나들었다. 매달 45만 원이 더 들어온다.',
@@ -53,7 +53,6 @@
   /* ---------- 사다리 ---------- */
   G.examScore = S => { S = S || G.S; const d = S.people.dau; return d.grade + S.exam - Math.max(0, d.stress - 55) * 0.35; };
   G.ladVal = (id, S) => { S = S || G.S; return id === 'dad' ? S.promo : id === 'mom' ? S.career : id === 'dau' ? G.examScore(S) : S.people.son.grade; };
-  G.promoOdds = () => Math.round(clamp((G.S.promo - 1) * 5.4 - Math.max(0, G.S.people.dad.stress - 60) * .6, 2, 90));
   G.tired = p => p.stress >= 70 ? .5 : G.S.dream[p.id].done ? 1.5 : 1; // 지친 사람의 일은 절반만 인정된다. 꿈을 이룬 사람은 일도 공부도 잘된다
   G.rungOf = id => {
     const S = G.S, L = G.LADDER[id], v = G.ladVal(id);
@@ -65,8 +64,8 @@
     const S = G.S, L = G.LADDER[id], r = G.rungOf(id), v = G.ladVal(id), d = S.ladD[id], fixed = id === 'dau' && S.result; let f = 0, next = '';
     if (r >= LAST) next = '맨 위 칸이다. 위에는 위층 사람들의 사다리가 있다';
     else if (fixed) next = '결과가 나왔다';
-    else if (id === 'dad' && S.month >= 9 && S.phase !== 'event' || id === 'dad' && S.month > 9) next = '올해 인사 발표는 끝났다';
-    else if (id === 'dad' && r === LAST - 1) { f = G.promoOdds() / 100; next = `12월 발표에서 부장이 될 가능성 ${G.promoOdds()}%`; }
+    else if (id === 'dad' && (S.month > 9 || S.month === 9 && !['event', 'duel'].includes(S.phase))) next = '올해 승진 심사는 끝났다';
+    else if (id === 'dad' && r === LAST - 1) { f = Math.min(1, G.promoScore() / G.PASS); next = `12월 심사 준비 ${G.promoScore()}점, 합격선 ${G.PASS}점`; }
     else { const a = L.at[r], b = L.at[r + 1]; f = clamp((v - a) / (b - a), 0, 1); next = `다음 칸 "${L.steps[r + 1]}"까지 ${Math.max(1, Math.ceil(b - v))}점`; }
     return { r, f, next, steps: L.steps, how: L.how, d: fixed || d === undefined ? null : Math.round(d) };
   };

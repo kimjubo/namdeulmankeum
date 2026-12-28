@@ -1,6 +1,6 @@
 /* 1년 자동 진행: node tests/balance.js */
 const fs=require('fs'),path=require('path'),vm=require('vm');
-for(const f of ['data','sim','more','neighbors','outside','success','holiday'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js/'+f+'.js'),'utf8'),f);
+for(const f of ['data','sim','more','neighbors','outside','success','duel','holiday'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js/'+f+'.js'),'utf8'),f);
 const N=+process.argv[2]||200, rnd=a=>a[Math.floor(Math.random()*a.length)];
 const kid=['dau','son'],dr=(id,alt)=>{const d=G.S.dream[id];return d.open&&!d.done?'dream':alt};
 const pol={
@@ -16,6 +16,7 @@ for(const name in pol){if(process.argv[3]&&process.argv[3]!==name)continue;const
    if(S.queue.length){const q=S.queue[0];if(q.kind==='out'){add('바깥 '+q.id,1);add('바깥',1);om.push(S.month);const n=G.outside(q.key)[1].c.length;G.chooseOut(name==='성과'?0:name==='다정'||name==='균형'?1:Math.floor(Math.random()*n));if(!S.queue[0].eff.length)add('효과 없음',1)}else if(q.kind==='dream'){add('꿈 열림 '+q.id,1);add('열린 달',S.month);G.chooseDream(name==='성과'?1:0)}else if(q.kind==='ext'){add('외부사건',1);G.chooseExt(name==='다정'||name==='균형'?1:name==='성과'?0:2)}else S.queue.shift();continue}
    if(S.phase==='event')G.chooseEvent(Math.min(P.ev(S.month),G.EVENTS[S.month].c.length-1));
    else if(S.phase==='holiday'){const H=S.hol;if(H.step==='seat'){if(name==='다정')G.holSwap(0,4);G.holBegin()}else if(H.step==='fight'){for(let i=0;i<5;i++)if(H.hand.length&&H.step==='fight')G.holPlay(Math.floor(Math.random()*H.hand.length));if(H.step==='fight')G.holEnd()}else{add('파국',H.bust?1:0);add('명절피해',Object.values(H.taken).reduce((a,b)=>a+b));G.holLeave()}}
+   else if(S.phase==='duel'){const D=S.duel;if(D.step==='show')G.duelNext();else{if(!D.r){add('결전 '+D.kind+' 시작',D.s0);add('손패 '+D.kind,D.hand.length)}const g=D.hand.map(G.duelGain),b=g.indexOf(Math.max(...g,-99));const n=process.argv[4]==='grit'?-1:g[b]>G.duelGrit()?b:-1;if(n<0)add('이악물기',1);G.duelPlay(n);if(D.r===2)add('결전 '+D.kind+' 끝',D.s)}}
    else if(S.phase==='plan'){const p=P.plan(S.month);if(p)Object.assign(S.plan,p[G.isWeekend()?'end':'week']);if(P.up&&S.month===4){const a=G.face(),e=G.move(2);if(!e)fl.push([a])}G.startDay()}
    else if(S.phase==='day'){G.tick(.02);
      for(const i of G.IDS){const p=S.people[i];if(isNaN(p.stress+p.x+p.need.bond))throw Error('NaN '+i);if(p.x<0||p.y<0||p.x>13||p.y>9)throw Error('밖')}

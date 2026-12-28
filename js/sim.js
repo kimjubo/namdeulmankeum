@@ -179,27 +179,9 @@
 
   G.chooseEvent = i => {
     const S = G.S, e = G.EVENTS[S.month], c = e.c[i];
-    let r = c.r; G.applyFx(c.fx);
-    if (e.exam) {
-      const score = G.examScore() + (rnd() * 10 - 5);
-      S.result = score >= 80 ? '상위권 대학' : score >= 60 ? '수도권 대학' : score >= 36 ? '점수에 맞춘 대학' : '재수';
-      r += `\n\n결과: ${S.result}.`;
-      if (S.result === '상위권 대학') S.repute += 10; else if (S.result === '재수') S.repute -= 6;
-      G.say(S.result === '상위권 대학' ? '101동 박서연 학생의 합격을 축하드립니다. 모두가 울었습니다. 이유는 각자 달랐습니다.'
-        : S.result === '재수' ? '시험이 끝났습니다. 내년 시험까지 363일 남았습니다.' : '시험이 끝났습니다. 12년이 하루로 채점되었습니다. 이의 신청 기간은 짧습니다.');
-    }
-    if (e.promo) {
-      const odds = G.promoOdds();
-      if (rnd() * 100 < odds) {
-        S.title = '부장'; S.rung.dad = 3; G.addStress('dad', -10); r = '명단에 이름이 있었다. 정호는 화면을 캡처했다. 보낼 곳을 한참 고르다가 가족 단톡방에 올렸다. 민준이 "ㅊㅋ"라고 답했다. 직책 수당이 매달 60만 원으로 올랐다.';
-        G.say('박정호 님이 부장이 되셨습니다. 그는 마침내 자기 방을 얻었습니다. 회사에.');
-      } else {
-        G.addStress('dad', 14); r = '이름이 없었다. 세 번 새로고침했다. 정호는 집에 와서 "회사야 뭐, 똑같지"라고 말했다. 이번에는 사실이었다.';
-        G.say('승진자 명단에 없는 분들께 알려드립니다. 내년에도 게시판은 정상 운영됩니다.');
-      }
-    }
-    S.queue.push({ kind: 'result', t: e.t, b: r });
+    G.applyFx(c.fx); S.queue.push({ kind: 'result', t: e.t, b: c.r });
     G.log('sys', `${e.t}: ${c.l}`);
+    if (e.duel) { G.duelStart(e.duel, c.prep); return; }
     S.phase = 'plan'; G.initPlan();
   };
 

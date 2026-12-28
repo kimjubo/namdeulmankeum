@@ -230,7 +230,7 @@
   A.frame = (speed, paused, started) => {
     if (!c || c.state !== 'running') return; const X = G.S, t = c.currentTime, live = started && X.phase === 'day' && !paused && !X.queue.length, h = X.hour, month = X.month;
     const quiet = X.phase === 'day' && h < X.silentUntil, summer = month >= 3 && month <= 5, winter = month >= 9, night = h > 19.5 || h < 6, q0 = X.queue[0], stress = G.IDS.reduce((a, i) => a + X.people[i].stress, 0) / 4;
-    const m = !started ? 'plan' : q0 && q0.kind === 'break' ? '' : X.phase === 'end' || quiet ? 'warm' : X.phase === 'holiday' ? 'holiday' : X.phase !== 'day' ? 'plan' : stress > 64 ? 'tense' : h > 21.8 ? 'night' : h > 17.5 ? 'evening' : 'day';
+    const m = !started ? 'plan' : q0 && q0.kind === 'break' ? '' : X.phase === 'end' || quiet ? 'warm' : X.phase === 'holiday' ? 'holiday' : X.phase === 'duel' ? 'tense' : X.phase !== 'day' ? 'plan' : stress > 64 ? 'tense' : h > 21.8 ? 'night' : h > 17.5 ? 'evening' : 'day';
     if (m !== mode) { mode = m; beat = 0; phrase = []; nextBeat = Math.max(nextBeat, t + .25); }
     A.mode = m;
     const set = (k, v) => loops[k].setTargetAtTime(v, t, .35), home = G.IDS.map(i => X.people[i]).filter(p => !p.away), on = k => home.find(p => p.act && p.act.k === k && p.act.on && !p.path.length), d = started ? (quiet ? .35 : 1) : .4;
@@ -315,6 +315,8 @@
     prev.ann = X.annN; prev.q = q0; prev.phase = X.phase;
   };
   A.ui = (a, before) => { // 버튼 소리
+    if (a === 'dplay' && G.S.duel) { const D = G.S.duel, id = G.DUEL[D.kind].who; play('page'); if (D.last) play(D.last.v < 0 ? 'sigh' : 'relief', { id, at: .4 }); return; }
+    if (a === 'dnext') { play('stamp'); return; }
     if (['cmd', 'talk', 'pick', 'day', 'plan'].includes(a)) play('pick'); else if (['card', 'hend', 'seat'].includes(a)) { /* 장면 소리가 대신한다 */ } else play('click');
     if (before.goods !== undefined) { if (a === 'buy' && before.goods !== Object.keys(G.S.goods).length) play('coins', { at: .1 }); if (a === 'car' && before.car !== G.S.car) seq(['stamp', .1], ['engine', .5]); if (a === 'move' && before.tier !== G.S.tier) seq(['stamp', .1], ['elevator', .5]); }
   };
